@@ -3,7 +3,7 @@
   lib,
   ...
 }: let
-  ownSkills = ["context-projection-design" "decision-rebase" "idea-kindling" "parallax-bridge"];
+  ownSkills = ["agent-directives" "context-projection-design" "decision-rebase" "idea-kindling" "parallax-bridge"];
 
   component = part: !(lib.elem part ["" "." ".."]);
   relativePath = path: lib.all component (lib.splitString "/" path);
