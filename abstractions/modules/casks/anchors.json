@@ -9,9 +9,9 @@
       },
       "branch": "main",
       "submodules": false,
-      "revision": "53b3158204d47ddfb15e1512c129d7991ca09f7b",
-      "url": "https://github.com/BatteredBunny/brew-api/archive/53b3158204d47ddfb15e1512c129d7991ca09f7b.tar.gz",
-      "hash": "sha256-HPkuVaiiYuNdOkJlvBtci6LbhzoopKhTUjchKaR0HL0="
+      "revision": "33ecb9d2c7e6648edbfc3f6b610b2fa2f5791fa1",
+      "url": "https://github.com/BatteredBunny/brew-api/archive/33ecb9d2c7e6648edbfc3f6b610b2fa2f5791fa1.tar.gz",
+      "hash": "sha256-WmvawEjjyzWvqaXU+7LRL1q3/wRfw4LFLWILdheYQjs="
     },
     "brew-taps-api": {
       "type": "Git",
@@ -22,9 +22,9 @@
       },
       "branch": "main",
       "submodules": false,
-      "revision": "f9c333bb2e8998f3efa85b48bffaf1984843d19c",
-      "url": "https://github.com/glassesneo/brew-taps-api/archive/f9c333bb2e8998f3efa85b48bffaf1984843d19c.tar.gz",
-      "hash": "sha256-4Y3lucqNZdXXLQk+9AooDxGhLVQnO8aI8IoR7wgZ/DU="
+      "revision": "0ffdda7195521227797805158b20ccd40cb9f677",
+      "url": "https://github.com/glassesneo/brew-taps-api/archive/0ffdda7195521227797805158b20ccd40cb9f677.tar.gz",
+      "hash": "sha256-VyB6Cb8EMxOoAk4sSs0aNkMyXVWMcTbflj9IfSA6AhI="
     },
     "cask2nix": {
       "type": "Git",
