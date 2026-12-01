@@ -1,13 +1,12 @@
 {
   delib,
+  inputs,
   mylib,
   ...
 }: let
-  inherit (mylib.anchors.sources ./anchors.json) rose-pine;
-
   themes = mylib.schemeThemes {
     name = "alacritty";
-    themes.rose-pine = _: "${rose-pine}/dist/rose-pine.toml";
+    themes.rose-pine = _: "${inputs.rose-pine-alacritty}/dist/rose-pine.toml";
   };
 in
   delib.module ({myconfig, ...}: let

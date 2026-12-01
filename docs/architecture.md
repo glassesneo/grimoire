@@ -4,9 +4,9 @@ Grimoire uses Denix's rewrite branch as its foundation. The notation and behavio
 
 ## Composition
 
-`flake.nix` is the composition root. It selects inputs, loads adapters and extensions, discovers Denix abstractions, passes `lib/` to them as `mylib`, and publishes configurations, checks, formatting, and the development shell.
+`flake.nix` is the composition root. It loads inputs from `.tack`, loads adapters and extensions, discovers Denix abstractions, passes `lib/` to them as `mylib`, and publishes configurations, checks, formatting, and the development shell.
 
-Its inputs are the dependencies of the composition and its mechanisms, and those a module receives with another flake's `nixpkgs` through `follows`. A dependency that one module uses is an anchor of that module instead: pinned in the module's `anchors.json` and read with `mylib.anchors`. It has one owning module; another module that needs it receives it through the owner's options, as `casks.packages` provides casks. A flake anchor keeps the `nixpkgs` its own lock file pins, so a module that needs the dependency built with its own `nixpkgs` uses an entry point taking `pkgs`, such as a package file, a library, or an overlay.
+`.tack/pins.toml` declares external dependencies and `.tack/pins.lock.json` locks them, managed with `tack` from the development shell and passed to abstractions as `inputs` (with pin metadata on `inputs._meta`). Dependencies of the composition and its mechanisms sit in the `core` group (or as top-level `follows` aliases); a dependency that one module uses sits in a group named after that module (or ungrouped under the module's own name when the pin and module share a name), and another module that needs it receives it through the owner's options, as `casks.packages` provides casks. Flake pins follow the repository's `nixpkgs` through `[all_follow]` unless a pin sets `exclude_follow` to keep upstream binary-cache substitutes usable.
 
 Denix receives every `default.nix` below `abstractions/`. Files in that tree declare independent Denix abstractions; they do not import each other.
 
@@ -28,7 +28,7 @@ Option declarations go in `always`; a conditional section cannot declare options
 
 The module systems are `darwin` (nix-darwin), `hjem` (through `adapters/hjem/default.nix`), `bundles` (feature-owned packages selected for publication, through `adapters/bundles.nix`), and `myconfig`. `myconfig` is not evaluated on its own: Denix merges it into every other module system's evaluation under the `myconfig` prefix. A `myconfig` value is therefore seen by every module system and must mean the same in each.
 
-`myconfig` is the input layer. A capability's choices and data are written there, and each module system reads them and lowers them into its own form. A `myconfig` value is determined by inputs alone: flake inputs, host facts, and the sources' choices. A value derived from them, however indirectly, belongs there too, including a package built from the `pkgs` that each system instantiates from those inputs. A value that depends on one module system's evaluation, such as a location Hjem decides for a file or nix-darwin's `config`, belongs to that system's sections.
+`myconfig` is the input layer. A capability's choices and data are written there, and each module system reads them and lowers them into its own form. A `myconfig` value is determined by inputs alone: pinned inputs, host facts, and the sources' choices. A value derived from them, however indirectly, belongs there too, including a package built from the `pkgs` that each system instantiates from those inputs. A value that depends on one module system's evaluation, such as a location Hjem decides for a file or nix-darwin's `config`, belongs to that system's sections.
 
 A module's name is its `myconfig` interface path, so choose it for the modules and hosts that reference it. Directory placement serves navigation and may differ from the name.
 
@@ -58,9 +58,10 @@ A setting affects only the scope that needs it. User preferences are declared in
 
 ## Directory ownership
 
+- `.tack/` owns external dependency declarations (`pins.toml`), locked revisions (`pins.lock.json`), and the `tack`-managed Nix resolver (`default.nix`).
 - `abstractions/hosts/` owns machine-specific facts and choices.
 - `abstractions/rices/` owns rices: choices that span modules and that hosts select.
-- `abstractions/modules/` owns modules: application features, the capabilities other modules use, such as user services, user defaults and single-definer files, and roles under `roles/`. A module keeps its options and its Darwin, Hjem, and other module-system outputs together, with the anchors it pins.
+- `abstractions/modules/` owns modules: application features, the capabilities other modules use, such as user services, user defaults and single-definer files, and roles under `roles/`. A module keeps its options and its Darwin, Hjem, and other module-system outputs together.
 - `adapters/` owns module systems that Denix does not provide: their evaluation, the input schema that makes up the system, and the common contract of their results and application. A capability reaches the result through that contract, such as Hjem's apply steps, and stays in its module.
 - `extensions/` owns extensions of Denix's module and host declarations and of their evaluation rules, such as host attributes and behavior applied to every module or host.
 - `lib/` owns pure Nix helpers passed to abstractions as `mylib`. Helpers define types and transformations; they do not own configuration.
@@ -69,7 +70,7 @@ A setting affects only the scope that needs it. User preferences are declared in
 
 A concern has one owner. Shared outputs have one final writer, and adapters translate values without taking ownership of the feature that produced them.
 
-A module owns its declaration's directory, independently of its dotted interface name. Other files there are helpers that declarations read, such as a package or a table. A module reads the helpers of its own directory and of an ancestor module's directory, naming that ancestor in its `tests.fixture`, and no other feature's files; shared tools, inputs and common configuration enter through the mechanisms. Incremental check selection maps changed paths to the deepest module directory and follows `tests.fixture` and `uses` in reverse; it infers no other dependency, so a module reading another feature's files would not be checked when they change.
+A module owns its declaration's directory, independently of its dotted interface name. Other files there are helpers that declarations read, such as a package or a table. A module reads the helpers of its own directory and of an ancestor module's directory, naming that ancestor in its `tests.fixture`, and no other feature's files; shared tools, inputs and common configuration enter through the mechanisms. Incremental check selection maps changed paths to the deepest module directory and changed lock entries in `.tack/pins.lock.json` to their owning module, following `tests.fixture` and `uses` in reverse; it infers no other dependency, so a module reading another feature's files or pins would not be checked when they change.
 
 Nix owns evaluation and realization. Build recipes call Nix directly without activating the configuration. Repository mechanisms use the language of the layer they own:
 
@@ -105,10 +106,10 @@ The index below names each mechanism; its option descriptions, documented functi
 - `abstractions/modules/nix-secrets/`: standalone compatibility for upstream nix-secrets options and manifest-based Darwin user activation.
 - `lib/plist.nix`: the plist values that defaults accept and their serialization, also used for the services module's LaunchAgent.
 - `lib/fragments.nix`: named fragments ordered by dependency, for a file that several features contribute to.
-- `lib/anchors.nix`: dependencies a module pins in its `anchors.json`, an npins lock file, read as sources or evaluated as flakes from their own lock files; `scripts/anchors.nu` lists, compares, and updates them.
+- `lib/pins.nix`: validation that every declared pin in `.tack/pins.toml` belongs to `core` or a declared module, and the pin-to-check mapping published in `lib.checks.<system>.pinChecks` for commit-time selection.
 - `lib/documented.nix`: `mylib.documented` and the listing of library functions, which rejects an undocumented one.
 - `lib/authoring.nix`: live authoring queries (`just modules`, `just reference`, and `just options`), rendered from declarations without generating a host configuration.
-- `scripts/bun.nu`: npm dependencies of a Bun project pinned for Nix in a `bun.nix` generated from its `bun.lock`, kept current by `checks/bun-lock`.
+- `abstractions/modules/bun/`, `lib/bun-pins.nix`, and `scripts/bun.nu`: npm dependencies of a Bun project pinned for Nix in a `bun.nix` generated from its `bun.lock`, with dependency versions derived from Nix values declared in `myconfig.bun.manifests`, aligned by `just bun align`, and verified by `checks/bun-lock`.
 - `git-hooks.nix`: development-shell installation of commit and push gates. `scripts/commit.nu` owns the index transaction, `scripts/checks.nu` selects checks from metadata, `scripts/pre-push.nu` verifies outgoing tip trees with the full gate of `scripts/gate.nu`.
 
 ## Validation boundary

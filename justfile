@@ -10,9 +10,6 @@ mod all 'just/all.just'
 # Import an unapplied flake source from another machine.
 mod candidate 'just/candidate.just'
 
-# List, compare, or update modules' pinned dependencies: just anchors <list|outdated|update> [module]
-mod anchors 'just/anchors.just'
-
 [doc('''
   Change a Bun project's dependencies and regenerate its bun.nix.
   Requires bun and bun2nix from the development shell and contacts the npm registry.
@@ -38,7 +35,7 @@ reference:
 options module:
   nix eval --raw --no-update-lock-file '.#lib.moduleOptions."{{ module }}"'
 
-# Evaluate flake checks without building or updating the lock file.
+# Evaluate flake checks without building.
 eval:
   nix flake check --no-build --no-update-lock-file
 

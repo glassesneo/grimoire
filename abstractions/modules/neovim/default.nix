@@ -1,10 +1,11 @@
 {
   delib,
+  inputs,
   lib,
   mylib,
   ...
 }: let
-  inherit (mylib.anchors.flakes ./anchors.json) mnw neovim-nightly-overlay;
+  inherit (inputs) mnw neovim-nightly-overlay;
 
   themes = import ./themes.nix {inherit lib mylib;};
 in
@@ -115,7 +116,7 @@ in
       };
     };
 
-    # The nightly overlay's builds are pushed here; the anchor's own lock file
+    # The nightly overlay's builds are pushed here; keeping its own nixpkgs
     # keeps them substitutable.
     darwin.ifEnabled.nix.settings = {
       extra-substituters = ["https://nix-community.cachix.org"];

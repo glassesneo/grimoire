@@ -1,12 +1,13 @@
 {
   delib,
+  inputs,
   lib,
   mylib,
   ...
 }: let
   inherit (lib) types;
 
-  inherit (mylib.anchors.sources ./anchors.json) nix-wrapper-modules;
+  inherit (inputs) nix-wrapper-modules;
   wrapperLib = import "${nix-wrapper-modules}/lib" {inherit lib;};
 
   # Zellij parses KDL v1 only.
@@ -77,7 +78,10 @@
     };
   };
 
-  themes = import ./themes.nix {inherit mylib;};
+  themes = import ./themes.nix {
+    inherit mylib;
+    rosePine = inputs.rose-pine-zellij;
+  };
 in
   delib.module ({
     cfg,

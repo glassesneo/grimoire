@@ -1,11 +1,10 @@
 {
   delib,
+  inputs,
   lib,
-  mylib,
   ...
 }: let
-  inherit (mylib.anchors.sources ../anchors.json) omniwm;
-  upstream = import "${omniwm}/nix/lib.nix" {inherit lib;};
+  upstream = import "${inputs.omniwm}/nix/lib.nix" {inherit lib;};
 in
   delib.module ({myconfig, ...}: {
     name = "omniwm.colorscheme";

@@ -1,0 +1,163 @@
+[tack]
+recomposable = true
+
+[all_follow]
+nixpkgs     = ["nixpkgs-lib"]
+git-hooks   = "git-hooks"
+treefmt-nix = "treefmt-nix"
+systems     = ["flake-utils-systems", "nix-systems"]
+flake-parts = "flake-parts"
+
+[omit_inputs]
+names = ["flake-compat", "tack:fenix"]
+
+[inputs.core.nixpkgs]
+url = "github:nixos/nixpkgs/nixpkgs-unstable"
+
+[inputs.core.denix]
+url = "github:yunfachi/denix/rewrite"
+
+[inputs.core.nix-darwin]
+url = "github:nix-darwin/nix-darwin/master"
+
+[inputs.core.hjem]
+url = "github:feel-co/hjem"
+
+[inputs.core.git-hooks]
+url = "github:cachix/git-hooks.nix"
+
+[inputs.core.treefmt-nix]
+url = "github:numtide/treefmt-nix"
+
+[inputs.core.tack]
+url = "github:manic-systems/tack"
+tag = "v{version}"
+
+# nix-community/bun2nix rejects the lockfile version 2 written by Bun 1.4
+# (nix-community/bun2nix#110); llm-agents carries a fork that accepts it.
+[inputs.bun2nix]
+follows = "llm-agents/bun2nix"
+
+[inputs.agents.llm-agents]
+url            = "github:numtide/llm-agents.nix"
+exclude_follow = ["nixpkgs"]
+
+[inputs."alacritty.colorscheme".rose-pine-alacritty]
+url  = "github:rose-pine/alacritty/main"
+type = "fetch"
+
+[inputs.app-identity.nix-mac-app-identity]
+url  = "github:natsukium/nix-mac-app-identity/main"
+type = "fetch"
+
+[inputs."bat.colorscheme".rose-pine-tm-theme]
+url  = "github:rose-pine/tm-theme/main"
+type = "fetch"
+
+[inputs.casks.brew-api]
+url  = "github:BatteredBunny/brew-api/main"
+type = "fetch"
+
+[inputs.casks.brew-taps-api]
+url  = "github:glassesneo/brew-taps-api/main"
+type = "fetch"
+
+[inputs.casks.cask2nix]
+url  = "github:glassesneo/cask2nix/main"
+type = "fetch"
+
+[inputs.elio]
+url  = "github:elio-fm/elio/main"
+type = "fetch"
+
+[inputs."eza.colorscheme".rose-pine-eza]
+url  = "github:rose-pine/eza/main"
+type = "fetch"
+
+[inputs.fonts.maple-font]
+url  = "github:subframe7536/maple-font"
+type = "fetch"
+tag  = "v8.0-beta.{version}"
+
+[inputs.fonts.maple-font-jp-base]
+url    = "https://github.com/subframe7536/maple-font/releases/download/cjk-base/jp-base-static.zip"
+type   = "fixed"
+unpack = "file"
+
+[inputs."fzf.colorscheme".rose-pine-fzf]
+url  = "github:rose-pine/fzf/main"
+type = "fetch"
+
+[inputs.imprynt]
+url = "github:glassesneo/imprynt"
+
+[inputs.kanata.kanata-darwin]
+url = "github:not-in-stock/kanata-darwin/main"
+
+[inputs.neovim.mnw]
+url = "github:Gerg-L/mnw/master"
+
+[inputs.neovim.neovim-nightly-overlay]
+url            = "github:nix-community/neovim-nightly-overlay/master"
+exclude_follow = ["nixpkgs"]
+
+[inputs."neovim.completion".blink-cmp]
+url = "github:saghen/blink.cmp/main"
+
+[inputs."neovim.motion".eyeliner-nvim]
+url  = "github:jinh0/eyeliner.nvim"
+type = "fetch"
+tag  = "v{version}"
+
+[inputs.nix-secrets]
+url    = "github:unnamed-systems/nix-secrets"
+frozen = "857a7594bc4cd65533bc9fcdd056dc843e10e441"
+
+[inputs.omniwm]
+url  = "github:mst-mkt/omniwm.nix/main"
+type = "fetch"
+
+[inputs.phi.phibrowser-cli]
+url  = "github:phibrowser/phibrowser-cli"
+type = "fetch"
+tag  = "v{version}"
+
+[inputs.sketchybar.media-control]
+url  = "github:ungive/media-control"
+type = "fetch"
+tag  = "v{version}"
+
+[inputs.sketchybar.mediaremote-adapter]
+url    = "github:ungive/mediaremote-adapter/master"
+type   = "fetch"
+frozen = true
+
+[inputs."skills.ponytail".ponytail]
+url  = "github:DietrichGebert/ponytail/main"
+type = "fetch"
+
+[inputs.spicetify.spicetify-nix]
+url = "github:Gerg-L/spicetify-nix/master"
+
+[inputs.vicinae]
+url            = "github:vicinaehq/vicinae/main"
+exclude_follow = ["nixpkgs"]
+
+[inputs.zellij.nix-wrapper-modules]
+url  = "github:nix-community/nix-wrapper-modules/main"
+type = "fetch"
+
+[inputs.zellij.rose-pine-zellij]
+url  = "github:rose-pine/zellij/main"
+type = "fetch"
+
+[inputs."zellij.navigator"."vim-zellij-navigator.wasm"]
+url    = "https://github.com/hiasr/vim-zellij-navigator/releases/download/{tag}/vim-zellij-navigator.wasm"
+type   = "fixed"
+unpack = "file"
+tag    = "{version}"
+
+[inputs."zsh.interactive.zabrze".zabrze]
+url  = "github:Ryooooooga/zabrze"
+type = "fetch"
+tag  = "v{version}"

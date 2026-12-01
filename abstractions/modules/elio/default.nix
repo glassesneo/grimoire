@@ -1,5 +1,6 @@
 {
   delib,
+  inputs,
   lib,
   mylib,
   ...
@@ -36,7 +37,7 @@ in
 
     options = {pkgs, ...}: let
       inherit (lib) types;
-      upstream = pkgs.callPackage "${(mylib.anchors.sources ./anchors.json).elio}/nix/package.nix" {};
+      upstream = pkgs.callPackage "${inputs.elio}/nix/package.nix" {};
       patched =
         if cfg.patches == []
         then upstream

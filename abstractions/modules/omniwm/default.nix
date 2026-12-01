@@ -1,10 +1,10 @@
 {
   delib,
+  inputs,
   lib,
-  mylib,
   ...
 }: let
-  inherit (mylib.anchors.sources ./anchors.json) omniwm;
+  inherit (inputs) omniwm;
   upstream = import "${omniwm}/nix/lib.nix" {inherit lib;};
   defaults = builtins.fromTOML (builtins.readFile "${omniwm}/settings-defaults.toml");
   settingsLib = import "${omniwm}/nix/module/settings.nix" {inherit lib;};

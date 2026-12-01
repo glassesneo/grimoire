@@ -51,7 +51,7 @@ delib.module ({
     };
 in {
   name = "pi";
-  tests.fixture = ["agents" "exclusive" "mcp"];
+  tests.fixture = ["agents" "bun" "exclusive" "mcp"];
   meta.description = "Configure Pi for Hjem and publish a standalone configured Pi.";
 
   options = with delib; {
@@ -64,6 +64,11 @@ in {
       defaultText = lib.literalExpression "./types";
       description = "Bun project whose SDK types match `agents.packages.pi`, for checking Pi features' TypeScript.";
     });
+  };
+
+  myconfig.always.bun.manifests.pi-types = {
+    manifest = ./types/package.json;
+    pins."@earendil-works/*" = myconfig.agents.packages.pi.version;
   };
 
   hjem.ifEnabled = {
@@ -181,14 +186,6 @@ in {
           jq -e '.unmanaged == true' "$PI_CODING_AGENT_DIR/settings.json"
           touch "$out"
         '';
-    };
-    sdk-matches-pinned-pi = {
-      protects = "features are type-checked against the SDK version of the Pi that loads them";
-      expr = result: let
-        sdk = lib.filterAttrs (name: _: lib.hasPrefix "@earendil-works/" name) (lib.importJSON ./types/package.json).devDependencies;
-      in
-        lib.unique (builtins.attrValues sdk) == [result.options.myconfig.agents.packages.value.pi.version];
-      expected = true;
     };
     type-errors-fail-the-check = {
       protects = "a Pi feature's TypeScript check against the SDK types fails on a type error";

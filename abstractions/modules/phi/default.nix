@@ -1,6 +1,6 @@
 {
   delib,
-  mylib,
+  inputs,
   ...
 }:
 delib.module ({
@@ -20,7 +20,8 @@ delib.module ({
       enable = boolOption false;
       package = packageOption myconfig.casks.taps.phibrowser.tap.phi;
       cliPackage = packageOption (pkgs.callPackage ./package.nix {
-        inherit (mylib.anchors.sources ./anchors.json) phibrowser-cli;
+        inherit (inputs) phibrowser-cli;
+        inherit (inputs._meta.phibrowser-cli) version;
       });
     };
 

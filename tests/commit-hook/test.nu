@@ -249,6 +249,20 @@ def main [hooks: string] {
   test-push $hooks
 
   with-repo $hooks {
+    git reset --hard HEAD | ignore
+    mkdir .tack
+    ({owned: {rev: '1'}, '$declared': {owned: 'github:x/y'}} | to json) + "\n" | save .tack/pins.lock.json
+    git add .tack/pins.lock.json | ignore
+    git -c core.hooksPath=/dev/null commit -qm pins-initial | ignore
+    rm --force $env.NIX_CALLS
+    ({owned: {rev: '2'}, '$declared': {owned: 'github:x/y'}} | to json) + "\n" | save --force .tack/pins.lock.json
+    git add .tack/pins.lock.json | ignore
+    let result = with-env {PIN_SELECTIVE: '1'} { ^git commit -m 'update owned pin' | complete }
+    assert equal $result.exit_code 0 ($result.stdout + $result.stderr)
+    assert equal (ls --short-names $env.CHECK_BUILDS | get name | sort) ['selected.case']
+  }
+
+  with-repo $hooks {
     let before_index = git write-tree
     let result = with-env {FAIL_FMT: "1"} {
       ^git commit -m 'format failure' | complete

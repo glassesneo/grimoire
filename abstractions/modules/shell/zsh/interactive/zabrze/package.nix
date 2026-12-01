@@ -1,11 +1,12 @@
 {
   lib,
   rustPlatform,
+  version,
   zabrze,
 }:
 rustPlatform.buildRustPackage {
   pname = "zabrze";
-  version = lib.removePrefix "v" zabrze.version;
+  inherit version;
 
   src = zabrze;
   cargoLock.lockFile = "${zabrze}/Cargo.lock";

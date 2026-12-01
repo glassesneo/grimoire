@@ -1,10 +1,10 @@
 {
   delib,
+  inputs,
   lib,
-  mylib,
   ...
 }: let
-  inherit (mylib.anchors.flakes ./anchors.json) spicetify-nix;
+  inherit (inputs) spicetify-nix;
 in
   delib.module ({myconfig, ...}: {
     name = "spicetify";

@@ -1,17 +1,12 @@
 {
   description = "grimoire: my computing environment, built with Denix";
-  outputs = inputs @ {
-    self,
-    nixpkgs,
-    denix,
-    treefmt-nix,
-    ...
-  }: let
-    inherit (nixpkgs) lib;
-    mylib = import ./lib {
-      inherit lib;
-      anchorRoot = ./abstractions/modules;
+  outputs = {self, ...} @ args: let
+    inputs = (import ./.tack) {
+      overrides = args.tackOverrides or {};
     };
+    inherit (inputs) nixpkgs denix treefmt-nix;
+    inherit (nixpkgs) lib;
+    mylib = import ./lib {inherit lib;};
     systems = ["aarch64-darwin" "aarch64-linux" "x86_64-linux"];
     forAllSystems = lib.genAttrs systems;
 
@@ -78,13 +73,9 @@
         };
         internal = map (path: "mylib.${path}") mylib.internal;
       };
-      # Anchors are named by module directory, as pin names repeat across
-      # modules.
       sources =
-        lib.mapAttrs (_: input: input.outPath) (removeAttrs inputs ["self"])
-        // lib.concatMapAttrs (directory: file:
-          lib.mapAttrs' (pin: source: lib.nameValuePair "${directory}/${pin}" source.outPath) (mylib.anchors.sources file))
-        (mylib.anchors.discover ./abstractions/modules);
+        lib.mapAttrs (_: input: input.outPath or input)
+        (removeAttrs inputs ["_meta" "_patched" "_nested" "__functor"]);
       configuration = placeholder;
       root = self;
       pkgs = nixpkgs.legacyPackages.${docsSystem};
@@ -141,7 +132,7 @@
       pkgs = nixpkgs.legacyPackages.${system};
       treefmt = treefmt-nix.lib.evalModule pkgs {
         projectRootFile = "flake.nix";
-        settings.global.excludes = ["**/bun.nix"];
+        settings.global.excludes = ["**/bun.nix" ".tack/default.nix"];
         programs = {
           alejandra.enable = true;
           deadnix.enable = true;
@@ -214,7 +205,7 @@
         packages = [
           pkgs.just
           pkgs.nix-fast-build
-          pkgs.npins
+          inputs.tack.packages.${system}.default
           pkgs.nushell
           pkgs.bun
           pkgs.oxfmt
@@ -237,6 +228,7 @@
     devShells = lib.mapAttrs (_: outputs: outputs.devShells) perSystem;
     formatter = lib.mapAttrs (_: outputs: outputs.formatter) perSystem;
     checks = lib.mapAttrs (_: outputs: outputs.checks) perSystem;
+    lib.bun = lib.mapAttrs (_: outputs: outputs.checkOutputs.bunManifests) perSystem;
     lib.checks = lib.mapAttrs (_: outputs: outputs.checkOutputs.metadata) perSystem;
     lib.authoring = {
       inherit (authoring) modules reference;
@@ -245,48 +237,5 @@
     lib.compose = compose;
 
     inherit darwinConfigurations hjemConfigurations;
-  };
-
-  inputs = {
-    nixpkgs.url = "github:nixos/nixpkgs/nixpkgs-unstable";
-    denix = {
-      url = "github:yunfachi/denix/rewrite";
-      inputs = {
-        nixpkgs.follows = "nixpkgs";
-        nixpkgs-lib.follows = "nixpkgs";
-        git-hooks.follows = "git-hooks";
-      };
-    };
-    nix-darwin = {
-      url = "github:nix-darwin/nix-darwin/master";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    imprynt = {
-      url = "github:glassesneo/imprynt";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    hjem = {
-      url = "github:feel-co/hjem";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    nix-secrets = {
-      url = "github:unnamed-systems/nix-secrets/857a7594bc4cd65533bc9fcdd056dc843e10e441";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    llm-agents = {
-      url = "github:numtide/llm-agents.nix";
-      inputs.treefmt-nix.follows = "treefmt-nix";
-    };
-    # nix-community/bun2nix rejects the lockfile version 2 written by Bun 1.4
-    # (nix-community/bun2nix#110); llm-agents carries a fork that accepts it.
-    bun2nix.follows = "llm-agents/bun2nix";
-    git-hooks = {
-      url = "github:cachix/git-hooks.nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    treefmt-nix = {
-      url = "github:numtide/treefmt-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
   };
 }

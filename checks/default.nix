@@ -21,6 +21,31 @@
     };
     root = ../.;
   };
+  bunPins = import ../lib/bun-pins.nix {inherit lib;};
+  bunManifestsRaw =
+    (lib.evalModules {
+      modules = [
+        (configuration.genModule {moduleSystem = "myconfig";})
+        {_module.args.pkgs = pkgs;}
+      ];
+    }).config.myconfig.bun.manifests;
+  bunManifests =
+    (bunPins.normalize {
+      root = ../.;
+      manifests = bunManifestsRaw;
+    }).byPath;
+  bunDefiners = lib.attrNames (lib.filterAttrs (_: module: lib.elem "bun" module.fixture) moduleTestInfo);
+  affectsBun = name:
+    name
+    == "bun"
+    || lib.elem name bunDefiners
+    || lib.any (definer: lib.elem name moduleTestInfo.${definer}.fixture) bunDefiners;
+  effectiveModuleInfo = lib.mapAttrs (name: module:
+    module
+    // {
+      affectedChecks = lib.sort lib.lessThan (lib.unique (module.affectedChecks ++ lib.optional (affectsBun name) "bun-lock"));
+    })
+  moduleTestInfo;
   directoriesOf = root: lib.filterAttrs (name: type: type == "directory" && builtins.pathExists (root + "/${name}/default.nix")) (builtins.readDir root);
   cases = import ../lib/cases.nix {inherit lib;};
   checkOf = name: descriptor:
@@ -36,7 +61,7 @@
   descriptorsOf = root:
     builtins.mapAttrs (name: _: let
       descriptor = lib.callPackageWith {
-        inherit inputs denix pkgs system configuration compose moduleTestInfo authoring;
+        inherit inputs denix pkgs system configuration compose moduleTestInfo authoring bunManifestsRaw;
       } (root + "/${name}/default.nix") {};
     in
       lib.optionalAttrs (descriptor ? platforms) {inherit (descriptor) platforms;}
@@ -75,19 +100,25 @@
     extraChecks =
       {
         inherit formatting;
-        outputs = evaluated "outputs" (builtins.attrValues outputs.packages ++ builtins.attrValues outputs.devShells ++ [outputs.formatter]);
+        outputs = builtins.seq (builtins.toJSON pinChecks) (evaluated "outputs" (builtins.attrValues outputs.packages ++ builtins.attrValues outputs.devShells ++ [outputs.formatter]));
       }
       // hostChecks;
   };
+  pinChecks = import ../lib/pins.nix {inherit lib;} {
+    pinsToml = lib.importTOML ../.tack/pins.toml;
+    moduleTestInfo = effectiveModuleInfo;
+    inherit (discovered) checkNames;
+  };
 in {
   inherit (discovered) checks;
+  inherit bunManifests;
   metadata = {
     moduleRoots =
       lib.mapAttrsToList (name: module: {
         inherit name;
         inherit (module) directory affectedChecks;
       })
-      moduleTestInfo;
+      effectiveModuleInfo;
     directoryChecks =
       map (name: {
         inherit name;
@@ -106,5 +137,6 @@ in {
       }) (builtins.attrNames checks))
     hostCheckSets);
     inherit (discovered) checkNames;
+    inherit pinChecks;
   };
 }

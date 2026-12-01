@@ -1,15 +1,14 @@
 {
   delib,
+  inputs,
   mylib,
   ...
 }: let
-  inherit (mylib.anchors.sources ./anchors.json) rose-pine;
-
   themes = mylib.schemeThemes {
     name = "fzf";
     themes.rose-pine = pkgs:
       pkgs.runCommandLocal "fzf-rose-pine" {
-        src = rose-pine;
+        src = inputs.rose-pine-fzf;
       } ''
         sed -e '1s/^export FZF_DEFAULT_OPTS="//' -e '$s/"$//' "$src/dist/rose-pine.sh" > "$out"
       '';

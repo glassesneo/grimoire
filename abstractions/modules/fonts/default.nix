@@ -1,7 +1,7 @@
 {
   delib,
+  inputs,
   lib,
-  mylib,
   ...
 }: let
   entry = lib.types.submodule {
@@ -22,9 +22,7 @@ in
       packages = readOnly (defaultText (listOfOption lib.types.package (lib.unique (map (font: font.package) (lib.attrValues cfg.entries)))) (lib.literalMD "the unique packages in `fonts.entries`"));
     };
 
-    myconfig.always = {pkgs, ...}: let
-      anchors = mylib.anchors.sources ./anchors.json;
-    in {
+    myconfig.always = {pkgs, ...}: {
       fonts.entries = {
         miracode = {
           package = pkgs.miracode;
@@ -32,8 +30,9 @@ in
         };
         maple-nf-jp = {
           package = pkgs.callPackage ./maple-nf-jp.nix {
-            source = anchors.maple-font;
-            jpBase = anchors.maple-font-jp-base;
+            source = inputs.maple-font;
+            version = lib.removePrefix "v" inputs._meta.maple-font.tag;
+            jpBase = inputs.maple-font-jp-base;
             scaleFactor = "1.2,1.1";
           };
           family = "Maple Mono NF JP";

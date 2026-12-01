@@ -1,4 +1,4 @@
-use ./checks.nu [select-checks build-checks]
+use ./checks.nu [changed-pins select-checks build-checks]
 
 const empty = "0000000000000000000000000000000000000000"
 
@@ -58,7 +58,21 @@ export def main [] {
         | split row (char nul)
         | compact --empty
         | chunks 2
-        | each {|pair| {status: $pair.0, path: $pair.1} }
+        | each {|pair|
+          let base = {status: $pair.0, path: $pair.1}
+          if $pair.0 == 'M' and $pair.1 == '.tack/pins.lock.json' {
+            let head = ^git show HEAD:.tack/pins.lock.json | complete
+            if $head.exit_code == 0 {
+              let before = $head.stdout | from json
+              let after = open ($snapshot | path join '.tack/pins.lock.json')
+              $base | insert pins (changed-pins $before $after)
+            } else {
+              $base
+            }
+          } else {
+            $base
+          }
+        }
       do {
         cd $snapshot
         let system = ^nix eval --impure --raw --expr builtins.currentSystem | str trim

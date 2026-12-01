@@ -1,11 +1,11 @@
 {
   delib,
+  inputs,
   lib,
-  mylib,
   ...
 }: let
   # Pinned instead of the release URL, which Zellij would fetch at run time.
-  inherit (mylib.anchors.sources ./anchors.json) vim-zellij-navigator;
+  vim-zellij-navigator = inputs."vim-zellij-navigator.wasm";
 in
   delib.module {
     name = "zellij.navigator";

@@ -30,3 +30,9 @@ update manifest *packages:
 [no-cd]
 sync manifest:
   nu --no-config-file "$bun" sync "$@"
+
+# Rewrite Nix-pinned dependency versions in declared manifests, run bun install, and regenerate bun.nix.
+[arg('manifest', help='Declared package.json to align; defaults to every manifest in myconfig.bun.manifests')]
+[no-cd]
+align manifest='':
+  nu --no-config-file "$bun" align "$@"

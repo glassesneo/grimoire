@@ -1,5 +1,6 @@
 {
   delib,
+  inputs,
   lib,
   mylib,
   ...
@@ -9,7 +10,7 @@ delib.module ({
   myconfig,
   ...
 }: let
-  inherit (mylib.anchors.flakes ./anchors.json) vicinae;
+  inherit (inputs) vicinae;
 in {
   name = "vicinae";
   tests.fixture = ["defaults" "exclusive" "roles.launcher" "services"];

@@ -7,10 +7,11 @@
   perl,
   source,
   stdenv,
+  version,
 }:
 stdenv.mkDerivation {
   pname = "media-control";
-  version = "0.9.1";
+  inherit version;
 
   src = source;
 

@@ -1,7 +1,7 @@
 {
   delib,
+  inputs,
   lib,
-  mylib,
   ...
 }:
 delib.module {
@@ -46,8 +46,10 @@ delib.module {
     pkgs,
     ...
   }: let
-    inherit (mylib.anchors.sources ./anchors.json) zabrze;
-    package = pkgs.callPackage ./package.nix {inherit zabrze;};
+    package = pkgs.callPackage ./package.nix {
+      inherit (inputs) zabrze;
+      inherit (inputs._meta.zabrze) version;
+    };
     snippets = lib.mapAttrsToList (name: snippet: {inherit name;} // lib.filterAttrs (_: value: value != null) snippet) config.zsh.zabrze.snippets;
     conditionalFirst = a: b:
       if (a ? "if") != (b ? "if")

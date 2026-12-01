@@ -1,10 +1,10 @@
 {
   delib,
+  inputs,
   lib,
-  mylib,
   ...
 }: let
-  inherit (mylib.anchors.flakes ./anchors.json) blink-cmp;
+  inherit (inputs) blink-cmp;
 
   # Not appendOverlays, which instantiates another Nixpkgs in every
   # module-system evaluation.

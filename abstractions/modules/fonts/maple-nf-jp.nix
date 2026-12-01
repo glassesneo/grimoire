@@ -6,12 +6,13 @@
   python3,
   stdenvNoCC,
   source,
+  version,
   jpBase,
   scaleFactor,
 }:
 stdenvNoCC.mkDerivation {
   pname = "maple-nf-jp";
-  version = lib.removePrefix "v" source.version;
+  inherit version;
   src = source;
 
   nativeBuildInputs = [

@@ -1,7 +1,6 @@
 {
   delib,
   inputs,
-  mylib,
   ...
 }:
 delib.module {
@@ -10,7 +9,7 @@ delib.module {
 
   options = {pkgs, ...}: let
     shared = inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system};
-    inherit (mylib.anchors.sources ./anchors.json) cask2nix brew-api brew-taps-api;
+    inherit (inputs) cask2nix brew-api brew-taps-api;
   in {
     packages = delib.readOnly (delib.lazyAttrsOfOption delib.types.package (import "${cask2nix}/casks.nix" {
       pkgs = shared;

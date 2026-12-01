@@ -1,0 +1,381 @@
+{
+  "blink-cmp": {
+    "type": "github",
+    "owner": "saghen",
+    "repo": "blink.cmp",
+    "rev": "3d3631f641e6e9b60066f269f435d23c524ceeb0",
+    "narHash": "sha256-t0S5HAz6WMPmtRS5qWYcUKwQ41cPLyMSx1kSuFyFmt4=",
+    "public": true,
+    "lastModified": 1794790418
+  },
+  "brew-api": {
+    "type": "github",
+    "owner": "BatteredBunny",
+    "repo": "brew-api",
+    "rev": "33ecb9d2c7e6648edbfc3f6b610b2fa2f5791fa1",
+    "narHash": "sha256-WmvawEjjyzWvqaXU+7LRL1q3/wRfw4LFLWILdheYQjs=",
+    "public": true
+  },
+  "brew-taps-api": {
+    "type": "github",
+    "owner": "glassesneo",
+    "repo": "brew-taps-api",
+    "rev": "0ffdda7195521227797805158b20ccd40cb9f677",
+    "narHash": "sha256-VyB6Cb8EMxOoAk4sSs0aNkMyXVWMcTbflj9IfSA6AhI=",
+    "public": true
+  },
+  "cask2nix": {
+    "type": "github",
+    "owner": "glassesneo",
+    "repo": "cask2nix",
+    "rev": "2475275c4549e6b313bbcd8a4cc3aaad4ad79e34",
+    "narHash": "sha256-80gcShFFuXF8SFOfX2kSaO11oNv0Ro/nnptQ0pZa/cI=",
+    "public": true
+  },
+  "denix": {
+    "type": "github",
+    "owner": "yunfachi",
+    "repo": "denix",
+    "rev": "ad5690c39fedc15d617e5c199447b55c3fe5e661",
+    "narHash": "sha256-ojDhdAQIvz5rY/9oqDZlwy9VByfUXYYUq2Dro7FIgV4=",
+    "lastModified": 1793115881,
+    "public": true
+  },
+  "elio": {
+    "type": "github",
+    "owner": "elio-fm",
+    "repo": "elio",
+    "rev": "3de54b906f0a276d77c9bd9e607373202c4905ba",
+    "narHash": "sha256-NVgd4wHVdou578hwbOSUid/vyiKHrt/j823vQzTHjzw=",
+    "public": true
+  },
+  "eyeliner-nvim": {
+    "type": "github",
+    "owner": "jinh0",
+    "repo": "eyeliner.nvim",
+    "rev": "7c539e91b6608661162617be2a4be3f454e423cb",
+    "narHash": "sha256-hIXSu8eH4QufpUa1JOX/dMfxaFEVSnsV0wA4vOQ/XiU=",
+    "public": true,
+    "tag": "v0.2.0",
+    "version": "0.2.0"
+  },
+  "flake-parts": {
+    "type": "github",
+    "owner": "hercules-ci",
+    "repo": "flake-parts",
+    "rev": "ea2630b7470978622c7689a1ff75d2b389175399",
+    "narHash": "sha256-V1h85lUaJBQoHFrB2vpXZOE0Ju1MYSnIpsehoVZYlDo=",
+    "lastModified": 1793576659,
+    "public": true
+  },
+  "git-hooks": {
+    "type": "github",
+    "owner": "cachix",
+    "repo": "git-hooks.nix",
+    "rev": "204b6977e00caac19e2313015a598543ca7be150",
+    "narHash": "sha256-Zb/0L3soxrkfcrywpfp0J++0WFLB3tzh0Xtx9up+VNc=",
+    "lastModified": 1793686154,
+    "public": true
+  },
+  "hjem": {
+    "type": "github",
+    "owner": "feel-co",
+    "repo": "hjem",
+    "rev": "28cec3017cc94842f919f8f294c8b7136216b79b",
+    "narHash": "sha256-tttNqwFIXsClznNv3uEltACsfBm8xIDo9bPl+BHqYZc=",
+    "lastModified": 1794190356,
+    "public": true
+  },
+  "imprynt": {
+    "type": "github",
+    "owner": "glassesneo",
+    "repo": "imprynt",
+    "rev": "f4c1a5257bf3f0ec046606fb4ad1a70491001ad9",
+    "narHash": "sha256-CeWFo6pPpThtke1alx09KTTFsvaQH8Jb9IfgtjLxDhw=",
+    "lastModified": 1795486185,
+    "public": true
+  },
+  "kanata-darwin": {
+    "type": "github",
+    "owner": "not-in-stock",
+    "repo": "kanata-darwin",
+    "rev": "06455bef3f277717eea198dd139d94f40e4159b8",
+    "narHash": "sha256-j0i/NzVyEKw+bLwoJF569hqE2DOBzI3dKshcHcT8GLk=",
+    "public": true,
+    "lastModified": 1792671177
+  },
+  "llm-agents": {
+    "type": "github",
+    "owner": "numtide",
+    "repo": "llm-agents.nix",
+    "rev": "e9bd83900ed60d13f70c85a69de5d7e39d2fe2bd",
+    "narHash": "sha256-ztHGYLB6srW8YYeEIFwNIkO5GxJb9gZnSoTh1c2t6d4=",
+    "lastModified": 1796023183,
+    "public": true
+  },
+  "maple-font": {
+    "type": "github",
+    "owner": "subframe7536",
+    "repo": "maple-font",
+    "rev": "6d4ea0d1f1317ce5b37829df8c880f7a822a1a2f",
+    "narHash": "sha256-t/AbShYb1UWqn50evE4cLFyHVCvzIY7M8p//yu/URd0=",
+    "public": true,
+    "tag": "v8.0-beta.4",
+    "version": "4"
+  },
+  "maple-font-jp-base": {
+    "type": "fixed",
+    "url": "https://github.com/subframe7536/maple-font/releases/download/cjk-base/jp-base-static.zip",
+    "sha256": "sha256-tXz1Yug4PBsprrgouJ0lIk5dkH5bNeJ3ZD+jOOm6958=",
+    "unpack": "file"
+  },
+  "media-control": {
+    "type": "github",
+    "owner": "ungive",
+    "repo": "media-control",
+    "rev": "b80ad0489268cdd9cc47b00410e133e5efcec49b",
+    "narHash": "sha256-BLkY22Ov1y23bZsLva8lKUYMaKycfUazP0+o5Yl5jgw=",
+    "public": true,
+    "tag": "v0.9.1",
+    "version": "0.9.1"
+  },
+  "mediaremote-adapter": {
+    "type": "github",
+    "owner": "ungive",
+    "repo": "mediaremote-adapter",
+    "rev": "ca788dc4375c50433e64c7891a8002eda2018a3d",
+    "narHash": "sha256-lPSFGp7hm7Hy38jtu8NVIKfC8criMQqkzZmCM9orC3s=",
+    "public": true
+  },
+  "mnw": {
+    "type": "github",
+    "owner": "Gerg-L",
+    "repo": "mnw",
+    "rev": "a582dbedf7c8ec7effa6939ac5bdd23b27267d1b",
+    "narHash": "sha256-6IWPAMEotKY/nQvs1kU6qwMwCXTeW5HlOhw2RwFHFdI=",
+    "public": true,
+    "lastModified": 1790357809
+  },
+  "neovim-nightly-overlay": {
+    "type": "github",
+    "owner": "nix-community",
+    "repo": "neovim-nightly-overlay",
+    "rev": "b7b982998aa2bcfb4d7f3eff90d8add9e08bd359",
+    "narHash": "sha256-cN+FOHj9OVn3H7WD6a083YpuNTNHssLU3+kdnXRSwRM=",
+    "public": true,
+    "lastModified": 1795305755
+  },
+  "nix-darwin": {
+    "type": "github",
+    "owner": "nix-darwin",
+    "repo": "nix-darwin",
+    "rev": "ff0e21a414d4547183396da1b44a66f2577b65e9",
+    "narHash": "sha256-+RpTlcdh9KqZ+ZiLkNSTvibQWm935EcIdBzRPCTFsrQ=",
+    "lastModified": 1793418699,
+    "public": true
+  },
+  "nix-mac-app-identity": {
+    "type": "github",
+    "owner": "natsukium",
+    "repo": "nix-mac-app-identity",
+    "rev": "ef92c08e661250b481ec459405235f3756433ad5",
+    "narHash": "sha256-c5eNvzqDaGHfH/NS0eNZnYPMxXAEVlMy3XIqyCLR5PY=",
+    "public": true
+  },
+  "nix-secrets": {
+    "type": "github",
+    "owner": "unnamed-systems",
+    "repo": "nix-secrets",
+    "rev": "857a7594bc4cd65533bc9fcdd056dc843e10e441",
+    "narHash": "sha256-WCcx6veQ5yrOUYA9MTXXbMb4ZpwpbV9EIV0zRIZw+u0=",
+    "lastModified": 1793717226,
+    "public": true
+  },
+  "nix-wrapper-modules": {
+    "type": "github",
+    "owner": "nix-community",
+    "repo": "nix-wrapper-modules",
+    "rev": "e1e6cc3094ce733b82a0b4345c1bd3eb0776a709",
+    "narHash": "sha256-x6Xm7pweplmSNhmrdLMx1oZw8tZzhFoYKsq7f+vHpE4=",
+    "public": true
+  },
+  "nixpkgs": {
+    "type": "github",
+    "owner": "nixos",
+    "repo": "nixpkgs",
+    "rev": "3181085bfd08663b6b9e60bc7a8395c2aaa741bd",
+    "narHash": "sha256-EVMNYv7hYDDD9TGVT/hIyTYgpiXA8y3m5xIEIxuGNU0=",
+    "lastModified": 1790510107,
+    "public": true
+  },
+  "omniwm": {
+    "type": "github",
+    "owner": "mst-mkt",
+    "repo": "omniwm.nix",
+    "rev": "80e609061cc09d6df1724dacafe606f0070c4ee2",
+    "narHash": "sha256-bAp50eEYuf2kR/BeH57jhgByj0NIUB76n0WWgsR1G2I=",
+    "public": true
+  },
+  "phibrowser-cli": {
+    "type": "github",
+    "owner": "phibrowser",
+    "repo": "phibrowser-cli",
+    "rev": "e4235202a962224a91f85ed1bd0f833d3eb60eab",
+    "narHash": "sha256-SrIzrNYD5cvkjBmz+owkSxi/KwoN6BtYjvvKntLHc0U=",
+    "public": true,
+    "tag": "v0.4.0",
+    "version": "0.4.0"
+  },
+  "ponytail": {
+    "type": "github",
+    "owner": "DietrichGebert",
+    "repo": "ponytail",
+    "rev": "ebd8654c2c627f721eb8f9c0d1bd4090a29f9e10",
+    "narHash": "sha256-5m6JW3U6EMYUg4YVLh7nRRTWGY3shrFQ0wK0bediVFc=",
+    "public": true
+  },
+  "rose-pine-alacritty": {
+    "type": "github",
+    "owner": "rose-pine",
+    "repo": "alacritty",
+    "rev": "a6f7c8245e5bba639befe52e1e025f84ba8b3ee5",
+    "narHash": "sha256-eVQjH5TrMLP9FdxIovnH9ulxTr6uw82Dt8PGGvpF94k=",
+    "public": true
+  },
+  "rose-pine-eza": {
+    "type": "github",
+    "owner": "rose-pine",
+    "repo": "eza",
+    "rev": "ffd796b8265cc6395231f4ad663e6749f34fc897",
+    "narHash": "sha256-UNdszLPp2IOAUydJQgoa3WwCr99dpD7bju0ktAtVS1I=",
+    "public": true
+  },
+  "rose-pine-fzf": {
+    "type": "github",
+    "owner": "rose-pine",
+    "repo": "fzf",
+    "rev": "9af300f871df52331c362ca58c73535f69b6fb03",
+    "narHash": "sha256-WKREw1qzjuURqrCS6LI5ySc924W8d2n0rlA6AV1K5OE=",
+    "public": true
+  },
+  "rose-pine-tm-theme": {
+    "type": "github",
+    "owner": "rose-pine",
+    "repo": "tm-theme",
+    "rev": "6d556734541ccb04172e81fd58de4a35fff72d19",
+    "narHash": "sha256-5+fG21KbB7bdPvszkz9Ftl6fCDGs17fJNTAXFRFWZGo=",
+    "public": true
+  },
+  "rose-pine-zellij": {
+    "type": "github",
+    "owner": "rose-pine",
+    "repo": "zellij",
+    "rev": "f4b7c27f9515d964a78e07da8332530a45f060d5",
+    "narHash": "sha256-eilCRSweo0wk4z6snBWFC67NMVvytfDfJqGWVXg6QRc=",
+    "public": true
+  },
+  "spicetify-nix": {
+    "type": "github",
+    "owner": "Gerg-L",
+    "repo": "spicetify-nix",
+    "rev": "cd7d88aca6db91899373d5574bb252547f4c8c2c",
+    "narHash": "sha256-An9Qcr31Z+PmF4TlJWY6RkM4yPbBKc2vkyp6NctvMEk=",
+    "public": true,
+    "lastModified": 1794871977
+  },
+  "systems": {
+    "type": "github",
+    "owner": "nix-systems",
+    "repo": "default",
+    "rev": "d36eeed142f88b5a636f2e3856a53c61654cf29b",
+    "narHash": "sha256-uuanbkFk8a313Zfrxdcz8Us/yQtaxNnKJtX8v0ZPpd8=",
+    "lastModified": 1791244623,
+    "public": true
+  },
+  "tack": {
+    "type": "github",
+    "owner": "manic-systems",
+    "repo": "tack",
+    "rev": "393ed432b3321a44a87e8a588552b51d5dad8f6e",
+    "narHash": "sha256-CUECELH3ty3Imlmbt88IC+ZkUxHPyd3FHuN9WWG4P+c=",
+    "lastModified": 1795730888,
+    "public": true,
+    "tag": "v2.0.0",
+    "version": "2.0.0"
+  },
+  "treefmt-nix": {
+    "type": "github",
+    "owner": "numtide",
+    "repo": "treefmt-nix",
+    "rev": "0d6d739a833ba9a9c93034862e4a7b061a062a1c",
+    "narHash": "sha256-C3alQ2MEt0zVrUSho5NUDo3jmhbff72++bfwoqT9Omo=",
+    "lastModified": 1791885023,
+    "public": true
+  },
+  "vicinae": {
+    "type": "github",
+    "owner": "vicinaehq",
+    "repo": "vicinae",
+    "rev": "3570314783f49b345af3cba12e7e201be6379396",
+    "narHash": "sha256-1/rsjMmp27JfIiGmKNn6vo/fvTEXWd/+RoPzvmho6Ns=",
+    "public": true,
+    "lastModified": 1795145015
+  },
+  "vim-zellij-navigator.wasm": {
+    "type": "fixed",
+    "url": "https://github.com/hiasr/vim-zellij-navigator/releases/download/0.3.0/vim-zellij-navigator.wasm",
+    "sha256": "sha256-d+Wi9i98GmmMryV0ST1ddVh+D9h3z7o0xIyvcxwkxY0=",
+    "unpack": "file",
+    "tag": "0.3.0",
+    "version": "0.3.0"
+  },
+  "zabrze": {
+    "type": "github",
+    "owner": "Ryooooooga",
+    "repo": "zabrze",
+    "rev": "71e677e97111b3f3cbfc3c4786640c4e60bd1cb4",
+    "narHash": "sha256-OmwU7/SQqEAzZo7/Eix3yc+VLEU6+/NIiALvpU3PlKA=",
+    "public": true,
+    "tag": "v0.7.3",
+    "version": "0.7.3"
+  },
+  "$declared": {
+    "blink-cmp": "github:saghen/blink.cmp/main",
+    "brew-api": "github:BatteredBunny/brew-api/main",
+    "brew-taps-api": "github:glassesneo/brew-taps-api/main",
+    "cask2nix": "github:glassesneo/cask2nix/main",
+    "denix": "github:yunfachi/denix/rewrite",
+    "elio": "github:elio-fm/elio/main",
+    "eyeliner-nvim": "github:jinh0/eyeliner.nvim",
+    "git-hooks": "github:cachix/git-hooks.nix",
+    "hjem": "github:feel-co/hjem",
+    "imprynt": "github:glassesneo/imprynt",
+    "kanata-darwin": "github:not-in-stock/kanata-darwin/main",
+    "llm-agents": "github:numtide/llm-agents.nix",
+    "maple-font": "github:subframe7536/maple-font",
+    "maple-font-jp-base": "https://github.com/subframe7536/maple-font/releases/download/cjk-base/jp-base-static.zip",
+    "media-control": "github:ungive/media-control",
+    "mediaremote-adapter": "github:ungive/mediaremote-adapter/master",
+    "mnw": "github:Gerg-L/mnw/master",
+    "neovim-nightly-overlay": "github:nix-community/neovim-nightly-overlay/master",
+    "nix-darwin": "github:nix-darwin/nix-darwin/master",
+    "nix-mac-app-identity": "github:natsukium/nix-mac-app-identity/main",
+    "nix-secrets": "github:unnamed-systems/nix-secrets",
+    "nix-wrapper-modules": "github:nix-community/nix-wrapper-modules/main",
+    "nixpkgs": "github:nixos/nixpkgs/nixpkgs-unstable",
+    "omniwm": "github:mst-mkt/omniwm.nix/main",
+    "phibrowser-cli": "github:phibrowser/phibrowser-cli",
+    "ponytail": "github:DietrichGebert/ponytail/main",
+    "rose-pine-alacritty": "github:rose-pine/alacritty/main",
+    "rose-pine-eza": "github:rose-pine/eza/main",
+    "rose-pine-fzf": "github:rose-pine/fzf/main",
+    "rose-pine-tm-theme": "github:rose-pine/tm-theme/main",
+    "rose-pine-zellij": "github:rose-pine/zellij/main",
+    "spicetify-nix": "github:Gerg-L/spicetify-nix/master",
+    "tack": "github:manic-systems/tack",
+    "treefmt-nix": "github:numtide/treefmt-nix",
+    "vicinae": "github:vicinaehq/vicinae/main",
+    "vim-zellij-navigator.wasm": "https://github.com/hiasr/vim-zellij-navigator/releases/download/{tag}/vim-zellij-navigator.wasm",
+    "zabrze": "github:Ryooooooga/zabrze"
+  }
+}

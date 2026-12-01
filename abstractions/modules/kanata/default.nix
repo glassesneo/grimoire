@@ -1,7 +1,7 @@
 {
   delib,
+  inputs,
   lib,
-  mylib,
   ...
 }: let
   kbd = import ./kbd.nix {inherit lib;};
@@ -72,7 +72,7 @@ in
       ]
     );
 
-    darwin.always.imports = [(mylib.anchors.flakes ./anchors.json).kanata-darwin.darwinModules.default];
+    darwin.always.imports = [inputs.kanata-darwin.darwinModules.default];
 
     darwin.ifEnabled = {
       services.kanata = {

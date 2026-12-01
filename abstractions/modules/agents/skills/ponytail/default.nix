@@ -1,9 +1,9 @@
 {
   delib,
-  mylib,
+  inputs,
   ...
 }: let
-  source = (mylib.anchors.sources ./anchors.json).ponytail;
+  source = inputs.ponytail;
 in
   delib.module {
     name = "skills.ponytail";

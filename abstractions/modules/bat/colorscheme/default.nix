@@ -1,15 +1,14 @@
 {
   delib,
+  inputs,
   mylib,
   ...
 }: let
-  inherit (mylib.anchors.sources ./anchors.json) rose-pine;
-
   themes = mylib.schemeThemes {
     name = "bat";
     themes.rose-pine = {
       name = "rose-pine";
-      source = _: "${rose-pine}/dist/rose-pine.tmTheme";
+      source = _: "${inputs.rose-pine-tm-theme}/dist/rose-pine.tmTheme";
     };
   };
 

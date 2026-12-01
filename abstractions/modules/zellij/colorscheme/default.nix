@@ -1,9 +1,13 @@
 {
   delib,
+  inputs,
   mylib,
   ...
 }: let
-  themes = import ../themes.nix {inherit mylib;};
+  themes = import ../themes.nix {
+    inherit mylib;
+    rosePine = inputs.rose-pine-zellij;
+  };
 in
   delib.module ({myconfig, ...}: let
     inherit (myconfig.roles.colorscheme) resolved;

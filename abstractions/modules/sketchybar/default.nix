@@ -1,10 +1,9 @@
 {
   delib,
+  inputs,
   lib,
-  mylib,
   ...
 }: let
-  anchors = mylib.anchors.sources ./anchors.json;
   argbType = lib.types.strMatching "0x[0-9a-fA-F]{8}";
   widgetType = lib.types.enum [
     "quote"
@@ -41,8 +40,9 @@ in
           ps.dkjson
         ])) "Lua interpreter bundled with SbarLua and dkjson.";
         mediaControlPackage = packageOption (pkgs.callPackage ./media-control.nix {
-          source = anchors.media-control;
-          mediaremoteAdapter = anchors.mediaremote-adapter;
+          source = inputs.media-control;
+          inherit (inputs._meta.media-control) version;
+          mediaremoteAdapter = inputs.mediaremote-adapter;
         }) "media-control CLI used by the media widget.";
 
         position = enumOption ["top" "bottom"] "top" "Screen edge where SketchyBar anchors.";

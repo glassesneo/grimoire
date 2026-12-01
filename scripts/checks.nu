@@ -13,17 +13,39 @@ def unchecked [path: string] {
   (within $path 'abstractions/hosts') or ($path in [README.org AGENTS.md]) or (within $path docs) or ((within $path .agents) and ($path | str ends-with '.md'))
 }
 
+export def changed-pins [before: record, after: record]: nothing -> list<string> {
+  let before_entries = $before | reject --optional '$declared'
+  let after_entries = $after | reject --optional '$declared'
+  let before_decl = $before | get --optional '$declared' | default {}
+  let after_decl = $after | get --optional '$declared' | default {}
+  let entry_keys = ($before_entries | columns) ++ ($after_entries | columns) | uniq
+  let decl_keys = ($before_decl | columns) ++ ($after_decl | columns) | uniq
+  let moved = $entry_keys | where {|pin| ($before_entries | get --optional $pin) != ($after_entries | get --optional $pin) }
+  let redeclared = $decl_keys | where {|pin| ($before_decl | get --optional $pin) != ($after_decl | get --optional $pin) }
+  $moved ++ $redeclared | uniq | sort
+}
+
 export def select-checks [metadata: record, changes: list<record>] {
   let all = $metadata.checkNames
+  let pin_checks = $metadata.pinChecks? | default {}
   $changes | each {|change|
     let path = $change.path
     let structural = ($change.status in [A D]) and ($path | str starts-with 'abstractions/modules/') and ($path | path basename) == 'default.nix'
-    let global = ($path in [git-hooks.nix justfile flake.nix flake.lock .oxlintrc.json checks/default.nix]) or ([adapters extensions lib scripts just] | any {|directory| within $path $directory })
-    if $structural or $global { $all } else {
-      let owners = $metadata.moduleRoots | where {|root| within $path $root.directory } | sort-by {|root| $root.directory | str length } --reverse
-      if ($owners | is-not-empty) { $owners.0.affectedChecks } else {
-        let checks = $metadata.directoryChecks ++ $metadata.hostChecks | where {|check| within $path $check.directory }
-        if ($checks | is-not-empty) { $checks.name } else if (in-check-directory $change) or (unchecked $path) { [] } else { $all }
+    let bun = if (($path | path basename) in [package.json bun.lock bun.nix]) { ['bun-lock'] } else { [] }
+    if $path == '.tack/pins.lock.json' {
+      if $change.status == 'M' and ($change.pins? != null) {
+        $change.pins | each {|pin| if ($pin in ($pin_checks | columns)) { $pin_checks | get $pin } else { $all } } | flatten
+      } else {
+        $all
+      }
+    } else {
+      let global = ($path in [git-hooks.nix justfile flake.nix .oxlintrc.json checks/default.nix]) or ([.tack adapters extensions lib scripts just] | any {|directory| within $path $directory })
+      if $structural or $global { $all } else {
+        let owners = $metadata.moduleRoots | where {|root| within $path $root.directory } | sort-by {|root| $root.directory | str length } --reverse
+        if ($owners | is-not-empty) { $owners.0.affectedChecks ++ $bun } else {
+          let checks = $metadata.directoryChecks ++ $metadata.hostChecks | where {|check| within $path $check.directory }
+          if ($checks | is-not-empty) { $checks.name ++ $bun } else if (in-check-directory $change) or (unchecked $path) { [] } else { $all }
+        }
       }
     }
   } | flatten | where {|name| $name in $all and $name != 'formatting' } | uniq | sort

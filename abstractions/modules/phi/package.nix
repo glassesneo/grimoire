@@ -3,38 +3,37 @@
   nodejs,
   phibrowser-cli,
   stdenvNoCC,
-}: let
-  version = lib.removePrefix "v" phibrowser-cli.version;
-in
-  stdenvNoCC.mkDerivation {
-    pname = "phi-cli";
-    inherit version;
-    src = phibrowser-cli;
+  version,
+}:
+stdenvNoCC.mkDerivation {
+  pname = "phi-cli";
+  inherit version;
+  src = phibrowser-cli;
 
-    buildInputs = [nodejs];
-    dontBuild = true;
+  buildInputs = [nodejs];
+  dontBuild = true;
 
-    installPhase = ''
-      runHook preInstall
-      mkdir -p $out/libexec/phi-cli $out/bin
-      cp -R bin src package.json $out/libexec/phi-cli/
-      chmod +x $out/libexec/phi-cli/bin/phi-cli.mjs
-      ln -s ../libexec/phi-cli/bin/phi-cli.mjs $out/bin/phi
-      ln -s ../libexec/phi-cli/bin/phi-cli.mjs $out/bin/phibrowser
-      runHook postInstall
-    '';
+  installPhase = ''
+    runHook preInstall
+    mkdir -p $out/libexec/phi-cli $out/bin
+    cp -R bin src package.json $out/libexec/phi-cli/
+    chmod +x $out/libexec/phi-cli/bin/phi-cli.mjs
+    ln -s ../libexec/phi-cli/bin/phi-cli.mjs $out/bin/phi
+    ln -s ../libexec/phi-cli/bin/phi-cli.mjs $out/bin/phibrowser
+    runHook postInstall
+  '';
 
-    doInstallCheck = true;
-    installCheckPhase = ''
-      runHook preInstallCheck
-      test "$($out/bin/phi --version)" = ${version}
-      test "$($out/bin/phibrowser --version)" = ${version}
-      runHook postInstallCheck
-    '';
+  doInstallCheck = true;
+  installCheckPhase = ''
+    runHook preInstallCheck
+    test "$($out/bin/phi --version)" = ${version}
+    test "$($out/bin/phibrowser --version)" = ${version}
+    runHook postInstallCheck
+  '';
 
-    meta = {
-      mainProgram = "phi";
-      license = lib.licenses.asl20;
-      platforms = ["aarch64-darwin"];
-    };
-  }
+  meta = {
+    mainProgram = "phi";
+    license = lib.licenses.asl20;
+    platforms = ["aarch64-darwin"];
+  };
+}
