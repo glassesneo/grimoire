@@ -13,7 +13,7 @@ delib.module ({
 
   options = with delib; {
     enable = boolOption false;
-    package = packageOption myconfig.casks.packages.grok-bot;
+    package = packageOption myconfig.agents.packages.grok-bot;
   };
 
   hjem.ifEnabled.files."Applications/Grok Bot.app" = {
