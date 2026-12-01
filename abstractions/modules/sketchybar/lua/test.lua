@@ -41,6 +41,12 @@ assert(quote.pick_random({ "Only" }, "Only") == "Only")
 assert(quote.pick_random({ "A", "B" }, "A", function () return 1 end) == "B")
 assert(quote.pick_random({ "A", "B" }, "B", function () return 1 end) == "A")
 
+-- quote: delay_to_next_interval aligns to :00, :15, :30, :45
+assert(math.abs(quote.delay_to_next_interval(0, 0, 15) - 900.05) < 1e-6)
+assert(math.abs(quote.delay_to_next_interval(14, 30, 15) - 30.05) < 1e-6)
+assert(math.abs(quote.delay_to_next_interval(20, 0, 15) - 600.05) < 1e-6)
+assert(math.abs(quote.delay_to_next_interval(59, 59, 15) - 1.05) < 1e-6)
+
 -- media: decode_payload accepts both SbarLua pre-decoded tables and JSON strings
 local from_table = media.decode_payload({ title = "Song", artist = "Band", playing = true })
 assert(from_table and from_table.title == "Song" and from_table.playing == true)

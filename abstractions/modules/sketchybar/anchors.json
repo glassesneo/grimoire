@@ -29,18 +29,6 @@
       "url": "https://github.com/ungive/mediaremote-adapter/archive/ca788dc4375c50433e64c7891a8002eda2018a3d.tar.gz",
       "hash": "sha256-lPSFGp7hm7Hy38jtu8NVIKfC8criMQqkzZmCM9orC3s=",
       "frozen": true
-    },
-    "sf-mono": {
-      "type": "Url",
-      "url": "https://devimages-cdn.apple.com/design/resources/download/SF-Mono.dmg",
-      "unpack": false,
-      "hash": "sha256-bUoLeOOqzQb5E/ZCzq0cfbSvNO1IhW1xcaLgtV2aeUU="
-    },
-    "sf-pro": {
-      "type": "Url",
-      "url": "https://devimages-cdn.apple.com/design/resources/download/SF-Pro.dmg",
-      "unpack": false,
-      "hash": "sha256-sn/mYi8fqWpwfHPcpmZtQ5w1sxLVsdR+DimA5hjrSyg="
     }
   },
   "version": 8

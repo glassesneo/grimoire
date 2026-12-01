@@ -35,6 +35,7 @@ sbar.begin_config()
 
 sbar.bar({
     position = cfg.bar.position,
+    topmost = cfg.bar.topmost,
     height = cfg.bar.height,
     y_offset = cfg.bar.y_offset,
     color = 0x00000000
@@ -45,15 +46,15 @@ sbar.default({
     padding_right = 4,
     icon = {
         font = {
-            family = cfg.fonts.text,
+            family = cfg.fonts.icon,
             style = "Regular",
-            size = 16.0
+            size = 17.0
         },
         color = cfg.colors.textPrimary
     },
     label = {
         font = {
-            family = cfg.fonts.text,
+            family = cfg.fonts.label,
             style = "Regular",
             size = 14.0
         },

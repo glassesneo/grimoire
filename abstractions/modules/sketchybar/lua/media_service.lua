@@ -42,8 +42,9 @@ local function cache_artwork(artwork_data)
     os.execute("/bin/mkdir -p " .. shell_quote(dirname(cache_path)))
     cleanup_temp()
 
-    local f = io.open(b64_path, "wb")
+    local f, open_err = io.open(b64_path, "wb")
     if not f then
+        io.stderr:write("sketchybar-media: open failed: " .. tostring(open_err) .. "\n")
         return false
     end
     f:write(artwork_data)
@@ -53,6 +54,7 @@ local function cache_artwork(artwork_data)
         shell_quote(mcfg.base64) .. " -d -i " .. shell_quote(b64_path) .. " -o " .. shell_quote(source_path)
     )
     if not decoded then
+        io.stderr:write("sketchybar-media: base64 decode failed\n")
         cleanup_temp()
         os.remove(cache_path)
         return false
@@ -60,17 +62,19 @@ local function cache_artwork(artwork_data)
 
     local resized = os.execute(
         shell_quote(mcfg.sips) .. " --setProperty format png --resampleHeightWidthMax 192 " .. shell_quote(source_path)
-            .. " --out " .. shell_quote(normalized_path) .. " >/dev/null 2>&1"
+            .. " --out " .. shell_quote(normalized_path) .. " >/dev/null"
     )
     if not resized then
+        io.stderr:write("sketchybar-media: sips resize failed\n")
         cleanup_temp()
         os.remove(cache_path)
         return false
     end
 
-    local moved = os.rename(normalized_path, cache_path)
+    local moved, move_err = os.rename(normalized_path, cache_path)
     cleanup_temp()
     if not moved then
+        io.stderr:write("sketchybar-media: rename failed: " .. tostring(move_err) .. "\n")
         os.remove(cache_path)
         return false
     end

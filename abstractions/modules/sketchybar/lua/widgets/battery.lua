@@ -14,19 +14,19 @@ end
 
 function M.icon_and_color(state, colors)
     if state.charging then
-        return "\u{1002E6}", colors.statusCharging
+        return "\u{f0e7}", colors.statusCharging
     end
     local pct = state.percentage
     if pct >= 91 then
-        return "\u{1006E8}", colors.statusSuccess
+        return "\u{f240}", colors.statusSuccess
     elseif pct >= 61 then
-        return "\u{100EB8}", colors.statusSuccess
+        return "\u{f241}", colors.statusSuccess
     elseif pct >= 31 then
-        return "\u{100EB6}", colors.statusWarning
+        return "\u{f242}", colors.statusWarning
     elseif pct >= 11 then
-        return "\u{1006E9}", colors.statusCaution
+        return "\u{f243}", colors.statusCaution
     end
-    return "\u{1006EA}", colors.statusError
+    return "\u{f244}", colors.statusError
 end
 
 function M.setup(sbar, cfg, slot)
@@ -35,21 +35,7 @@ function M.setup(sbar, cfg, slot)
 
     local item = sbar.add("item", "battery", {
         position = slot,
-        update_freq = wcfg.update_freq,
-        icon = {
-            font = {
-                family = cfg.fonts.mono,
-                style = "Regular",
-                size = 14.0
-            }
-        },
-        label = {
-            font = {
-                family = cfg.fonts.text,
-                style = "Bold",
-                size = 15.0
-            }
-        }
+        update_freq = wcfg.update_freq
     })
 
     local function update()
@@ -62,11 +48,11 @@ function M.setup(sbar, cfg, slot)
             local icon, color = M.icon_and_color(state, colors)
             item:set({
                 drawing = true,
-                icon = { string = tostring(state.percentage) .. "%" },
-                label = {
+                icon = {
                     string = icon,
                     color = color
-                }
+                },
+                label = { string = tostring(state.percentage) .. "%" }
             })
         end)
     end

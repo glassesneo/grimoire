@@ -56,7 +56,7 @@ function M.setup(sbar, cfg, slot)
         padding_right = 12,
         blur_radius = 12,
         icon = {
-            string = "\u{10046A}",
+            string = "\u{f001}",
             padding_left = 8,
             padding_right = 8
         },
@@ -90,20 +90,25 @@ function M.setup(sbar, cfg, slot)
 
     local function refresh_artwork(show_popup)
         if playing and file_exists(wcfg.artwork_cache) then
-            local update = {
+            item:set({
                 popup = {
                     background = {
-                        image = {
-                            string = wcfg.artwork_cache,
-                            drawing = true
-                        }
+                        image = wcfg.artwork_cache
                     }
                 }
-            }
+            })
+            item:set({
+                popup = {
+                    background = {
+                        image = { drawing = true }
+                    }
+                }
+            })
             if show_popup then
-                update.popup.drawing = true
+                item:set({
+                    popup = { drawing = true }
+                })
             end
-            item:set(update)
         else
             disable_artwork()
         end
@@ -122,7 +127,7 @@ function M.setup(sbar, cfg, slot)
     local function show_media(label)
         playing = true
         item:set({
-            icon = { string = "\u{10046A}" },
+            icon = { string = "\u{f001}" },
             scroll_texts = true
         })
         sbar.animate("tanh", 32, function ()

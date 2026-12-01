@@ -18,9 +18,9 @@ function M.setup(sbar, cfg, slot)
         icon = { drawing = false },
         label = {
             font = {
-                family = cfg.fonts.mono,
+                family = cfg.fonts.label,
                 style = "Bold Italic",
-                size = 14.0
+                size = 15.0
             },
             color = colors.accent
         }

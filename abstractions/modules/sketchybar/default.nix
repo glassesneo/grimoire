@@ -46,13 +46,14 @@ in
         }) "media-control CLI used by the media widget.";
 
         position = enumOption ["top" "bottom"] "top" "Screen edge where SketchyBar anchors.";
+        topmost = enumOption ["off" "window" "on"] "on" "Window layering level for SketchyBar; `on` receives clicks and hovers in the menu bar and notch area.";
         height = intOption 32 "Bar height in points.";
         yOffset = intOption 2 "Vertical offset from the anchored edge in points.";
 
         fonts = submoduleOption {
           options = {
-            text = strOption "SF Pro" "UI font family for icons (SF Symbols) and proportional labels.";
-            mono = strOption "SF Mono" "Monospace font family for numeric indicators and clock labels.";
+            icon = strOption myconfig.fonts.entries.maple-nf-jp.family "Nerd Font family for bar icons.";
+            label = strOption myconfig.fonts.entries.maple-nf-jp.family "Font family for bar labels, numeric indicators, and clock text.";
           };
         } {};
 
@@ -89,7 +90,10 @@ in
                 file = strOption "${myconfig.xdg.config}/sketchybar/quotes.txt" "Absolute path to a newline-delimited quote file; when missing or empty, the widget stays hidden.";
                 display = strOption "1" "SketchyBar display selector for the quote widget.";
                 maxChars = intOption 32 "Maximum visible characters before horizontal scrolling.";
+                scrollDuration = intOption 420 "Scroll cycle duration in ticks; larger values scroll slower.";
                 hoverDelay = floatOption 0.5 "Delay in seconds before hovering opens the full-text popup.";
+                intervalMinutes = intOption 15 "Interval in minutes between periodic quote reveals, aligned to :00.";
+                displaySeconds = intOption 120 "Duration in seconds a revealed quote stays expanded before collapsing to its icon.";
               };
             } {};
             media = submoduleOption {
@@ -131,8 +135,20 @@ in
         message = "sketchybar.widgets.quote.maxChars must be positive";
       }
       {
+        assertion = cfg.widgets.quote.scrollDuration > 0;
+        message = "sketchybar.widgets.quote.scrollDuration must be positive";
+      }
+      {
         assertion = cfg.widgets.quote.hoverDelay >= 0;
         message = "sketchybar.widgets.quote.hoverDelay must be non-negative";
+      }
+      {
+        assertion = cfg.widgets.quote.intervalMinutes > 0;
+        message = "sketchybar.widgets.quote.intervalMinutes must be positive";
+      }
+      {
+        assertion = cfg.widgets.quote.displaySeconds > 0;
+        message = "sketchybar.widgets.quote.displaySeconds must be positive";
       }
       {
         assertion = cfg.widgets.media.maxChars > 0;
@@ -147,25 +163,6 @@ in
         message = "sketchybar.widgets.battery.updateFreq must be positive";
       }
     ];
-
-    myconfig.ifEnabled = {pkgs, ...}: {
-      fonts.entries = {
-        sf-pro = {
-          package = pkgs.callPackage ./sf-font.nix {
-            pname = "sf-pro";
-            source = anchors.sf-pro;
-          };
-          family = "SF Pro";
-        };
-        sf-mono = {
-          package = pkgs.callPackage ./sf-font.nix {
-            pname = "sf-mono";
-            source = anchors.sf-mono;
-          };
-          family = "SF Mono";
-        };
-      };
-    };
 
     hjem.ifEnabled = {
       config,
@@ -185,7 +182,7 @@ in
 
       runtimeConfig = pkgs.writeText "sketchybar-config.json" (builtins.toJSON {
         bar = {
-          inherit (cfg) position height;
+          inherit (cfg) position topmost height;
           y_offset = cfg.yOffset;
         };
         inherit (cfg) fonts colors layout;
@@ -193,7 +190,10 @@ in
           quote = {
             inherit (cfg.widgets.quote) file display;
             max_chars = cfg.widgets.quote.maxChars;
+            scroll_duration = cfg.widgets.quote.scrollDuration;
             hover_delay = cfg.widgets.quote.hoverDelay;
+            interval_minutes = cfg.widgets.quote.intervalMinutes;
+            display_seconds = cfg.widgets.quote.displaySeconds;
           };
           media = {
             inherit (cfg.widgets.media) display;
