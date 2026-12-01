@@ -56,6 +56,7 @@ function M.setup(sbar, cfg, slot)
     local reveal_gen = 0
     local schedule_gen = 0
 
+    local transparent_text = colors.textPrimary & 0x00ffffff
     local popup = island.popup(colors, "left")
     local item = sbar.add("item", "quote", {
         position = slot,
@@ -71,9 +72,10 @@ function M.setup(sbar, cfg, slot)
         },
         label = {
             string = "",
-            drawing = false,
+            color = transparent_text,
             max_chars = wcfg.max_chars,
-            padding_right = 10,
+            padding_left = 0,
+            padding_right = 0,
             scroll_duration = wcfg.scroll_duration
         },
         scroll_texts = false,
@@ -105,10 +107,15 @@ function M.setup(sbar, cfg, slot)
 
     local function collapse()
         item:set({ scroll_texts = false })
-        sbar.animate("tanh", 24, function ()
+        sbar.animate("tanh", 30, function ()
             item:set({
                 icon = { padding_right = 8 },
-                label = { drawing = false },
+                label = {
+                    string = "",
+                    padding_left = 0,
+                    padding_right = 0,
+                    color = transparent_text
+                },
                 background = { border_color = colors.islandBorder }
             })
         end)
@@ -134,12 +141,14 @@ function M.setup(sbar, cfg, slot)
             drawing = true,
             scroll_texts = true
         })
-        sbar.animate("tanh", 24, function ()
+        sbar.animate("tanh", 32, function ()
             item:set({
                 icon = { padding_right = 6 },
                 label = {
                     string = next_quote,
-                    drawing = true
+                    padding_left = 4,
+                    padding_right = 10,
+                    color = colors.textPrimary
                 },
                 background = { border_color = colors.activeIndicator }
             })
