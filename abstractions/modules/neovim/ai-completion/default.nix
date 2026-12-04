@@ -85,5 +85,11 @@ delib.module ({
       protects = "Ctrl-E accepts a visible Minuet suggestion before native inline completion, and otherwise retains native acceptance and end-of-line fallback";
       build = check "minuet-inline-acceptance" ./tests/acceptance.lua;
     };
+    session-switching = {
+      moduleSystem = "bundles";
+      uses = ["colorscheme"];
+      protects = "Minuet starts disabled for automatic and manual requests, exposes session-wide enable, disable and toggle subcommands with completion from startup, and activates on already-open buffers when enabled";
+      build = check "minuet-session-switching" ./tests/switching.lua;
+    };
   };
 })

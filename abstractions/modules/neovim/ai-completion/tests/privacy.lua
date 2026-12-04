@@ -39,6 +39,7 @@ local function edit(name, exists)
 end
 
 edit("main.lua", true)
+vim.cmd("Minuet enable")
 attempt(true)
 
 for _, name in ipairs({ "config.lua", "local.lua", "private.txt" }) do

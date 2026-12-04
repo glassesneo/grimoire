@@ -20,6 +20,11 @@ vim.env.AI_MOP_API_KEY_FILE = nil
 assert(not action.is_visible(), "test must start without a displayed candidate")
 previous()
 next_candidate()
+assert(#calls == 0, "keys must not invoke Minuet before it is enabled")
+
+vim.cmd("Minuet enable")
+previous()
+next_candidate()
 assert(vim.deep_equal(calls, { "previous", "next" }), "keys must invoke Minuet even without a candidate")
 
 vim.env.AI_MOP_API_KEY = nil

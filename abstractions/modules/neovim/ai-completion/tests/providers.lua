@@ -5,6 +5,7 @@ vim.fn.writefile({ "local value = " }, file)
 vim.cmd("edit " .. vim.fn.fnameescape(file))
 vim.env.AI_MOP_API_KEY = "first-runtime-key"
 vim.env.AI_MOP_API_KEY_FILE = nil
+vim.cmd("Minuet enable")
 
 local requests = {}
 vim.system = function (command)

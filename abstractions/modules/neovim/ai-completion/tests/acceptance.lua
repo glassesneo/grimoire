@@ -15,6 +15,7 @@ vim.lsp.inline_completion.get = function ()
   return native
 end
 
+vim.cmd("Minuet enable")
 visible, native = true, true
 assert(mapping() == "")
 assert(minuet_calls == 1 and native_calls == 0, "visible Minuet suggestion must take precedence")

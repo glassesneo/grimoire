@@ -1,5 +1,14 @@
 local M = {}
 
+local enabled = false
+local initialized = false
+local upstream_command
+local session_subcommands = { "enable", "disable", "toggle" }
+
+function M.enabled()
+  return enabled
+end
+
 function M.allowed()
   local bufnr = vim.api.nvim_get_current_buf()
   if not vim.api.nvim_buf_is_valid(bufnr) or not vim.bo[bufnr].buflisted or vim.bo[bufnr].buftype ~= "" then
@@ -37,10 +46,60 @@ function M.api_key()
 end
 
 local function can_request()
-  return M.allowed() and M.api_key() ~= nil
+  return enabled and M.allowed() and M.api_key() ~= nil
 end
 
-local initialized = false
+local function capture_upstream_command()
+  local current = vim.api.nvim_get_commands({}).Minuet
+  if current and current.desc == "" then
+    upstream_command = current
+  end
+end
+
+local function install_command()
+  vim.api.nvim_create_user_command(
+    "Minuet",
+    function (args)
+      local subcommand = args.fargs[1]
+      if vim.tbl_contains(session_subcommands, subcommand) then
+        if #args.fargs > 1 then
+          vim.notify("Minuet " .. subcommand .. " takes no arguments", vim.log.levels.ERROR)
+          return
+        end
+        M[subcommand]()
+        return
+      end
+      M.setup()
+      upstream_command.callback(args)
+    end,
+    {
+      nargs = "+",
+      desc = "Control Minuet AI completion",
+      complete = function (arglead, cmdline, cursorpos)
+        local before = cmdline:sub(1, cursorpos)
+        local parts = vim.split(vim.trim(before), "%s+")
+        local completed_parts = #parts - (before:match("%s$") and 0 or 1)
+        if completed_parts == 1 then
+          M.setup()
+          local items = vim.tbl_filter(function (item)
+            return vim.startswith(item, arglead)
+          end, session_subcommands)
+          for _, item in ipairs(upstream_command.complete(arglead, cmdline, cursorpos) or {}) do
+            if not vim.tbl_contains(items, item) then
+              items[#items + 1] = item
+            end
+          end
+          return items
+        end
+        if vim.tbl_contains(session_subcommands, parts[2]) then
+          return {}
+        end
+        M.setup()
+        return upstream_command.complete(arglead, cmdline, cursorpos)
+      end,
+    }
+  )
+end
 
 function M.setup()
   if initialized then
@@ -50,6 +109,9 @@ function M.setup()
   local settings = vim.g.grimoire_ai_completion
   local transform = {
     function (request)
+      if not enabled then
+        error("AI completion is disabled")
+      end
       if not M.allowed() then
         error("AI completion is not allowed for this buffer")
       end
@@ -78,9 +140,48 @@ function M.setup()
     },
     duet = { recent_edits = { enabled = false } },
   })
+  capture_upstream_command()
+  install_command()
+  for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
+    if vim.api.nvim_buf_is_valid(bufnr) and vim.bo[bufnr].filetype ~= ""
+      and vim.b[bufnr].minuet_virtual_text_auto_trigger == nil then
+      vim.b[bufnr].minuet_virtual_text_auto_trigger = true
+    end
+  end
+end
+
+function M.enable()
+  M.setup()
+  enabled = true
+  vim.notify("Minuet enabled", vim.log.levels.INFO)
+end
+
+function M.disable()
+  enabled = false
+  local vt = package.loaded["minuet.virtualtext"]
+  if vt then
+    vt.action.dismiss()
+    for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
+      if vim.api.nvim_buf_is_valid(bufnr) then
+        vim.api.nvim_buf_clear_namespace(bufnr, vt.ns_id, 0, -1)
+      end
+    end
+  end
+  vim.notify("Minuet disabled", vim.log.levels.INFO)
+end
+
+function M.toggle()
+  if enabled then
+    M.disable()
+  else
+    M.enable()
+  end
 end
 
 function M.register()
+  capture_upstream_command()
+  install_command()
+
   local function map_cycle(lhs, direction, desc)
     vim.keymap.set("i", lhs, function ()
       if can_request() then
@@ -95,20 +196,12 @@ function M.register()
 
   table.insert(require("grimoire.inline_completion").sources, function ()
     local vt = package.loaded["minuet.virtualtext"]
-    if vt and vt.action.is_visible() then
+    if enabled and vt and vt.action.is_visible() then
       vt.action.accept()
       return true
     end
     return false
   end)
-
-  vim.api.nvim_create_autocmd({ "BufReadPre", "BufNewFile", "InsertEnter" }, {
-    group = vim.api.nvim_create_augroup("grimoire.ai_completion.load", { clear = true }),
-    once = true,
-    callback = function ()
-      M.setup()
-    end,
-  })
 end
 
 return M
