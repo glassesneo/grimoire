@@ -6,6 +6,14 @@ map("n", "<C-r>", "r")
 map({ "n", "x", "o" }, "<Space>h", "^")
 map({ "n", "x", "o" }, "<Space>l", "$")
 map({ "n", "x", "o" }, "M", "%")
+map("n", "H", function ()
+  vim.cmd.bprevious({ count = vim.v.count1 })
+end, { desc = "Previous buffer" }
+)
+map("n", "L", function ()
+  vim.cmd.bnext({ count = vim.v.count1 })
+end, { desc = "Next buffer" }
+)
 
 map("i", "<C-a>", "<C-o>^")
 map("i", "<C-e>", function ()
