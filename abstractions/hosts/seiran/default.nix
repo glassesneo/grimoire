@@ -64,6 +64,7 @@ delib.host {
     };
     tailscale.enable = true;
     tart.enable = true;
+    iniad.enable = true;
     spicetify.enable = true;
     sketchybar.enable = true;
     ssh.keyholder = {

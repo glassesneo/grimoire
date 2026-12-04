@@ -1,0 +1,39 @@
+#compdef iniad
+
+_iniad() {
+  local context state state_descr line
+  typeset -A opt_args
+
+  _arguments -C \
+    '(-h --help)'{-h,--help}'[Show usage]' \
+    '--json[Print raw JSON response]' \
+    '1:command:((locker\:"Manage personal locker" room\:"Read room environmental sensors" iccard\:"Manage registered IC card"))' \
+    '*::arg:->args' && return 0
+
+  case $line[1] in
+    locker)
+      _arguments \
+        '1:action:((open\:"Unlock personal locker" status\:"Show locker number and floor"))'
+      ;;
+    room)
+      _arguments \
+        '1:action:((status\:"Show room sensor readings"))' \
+        '2:room number:'
+      ;;
+    iccard)
+      if (( CURRENT == 2 )); then
+        _values 'iccard action' \
+          'status[List registered IC cards]' \
+          'register[Register an IC card]' \
+          'delete[Delete registered IC card]'
+      elif [[ $words[2] == register ]]; then
+        _arguments \
+          '1:action:(register)' \
+          '2:card UID (hex):' \
+          '3:comment:'
+      fi
+      ;;
+  esac
+}
+
+_iniad "$@"
