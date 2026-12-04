@@ -7,9 +7,12 @@ mylib.rice {
       enable = true;
       holder = "colorscheme.rose-pine";
     };
-    neovim.bars.modeEnds = {
-      left = "█";
-      right = "█";
+    neovim = {
+      border = "rounded";
+      bars.modeEnds = {
+        left = "█";
+        right = "█";
+      };
     };
   };
 }

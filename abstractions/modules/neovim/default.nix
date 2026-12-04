@@ -36,9 +36,20 @@ in
       role = "editor";
     };
 
-    options = {pkgs, ...}:
+    options = {pkgs, ...}: let
+      borderPresets = ["none" "single" "double" "rounded" "solid" "bold" "shadow"];
+      borderList =
+        lib.types.addCheck (lib.types.listOf lib.types.str)
+        (entries: builtins.length entries == 8 && lib.all (entry: !(lib.hasInfix "," entry)) entries)
+        // {description = "list of 8 border cells without commas";};
+    in
       with delib; {
         enable = boolOption true;
+        border = lib.mkOption {
+          type = lib.types.either (lib.types.enum borderPresets) borderList;
+          default = "none";
+          description = "Floating-window border style, or the 8 clockwise border cells starting from the top-left corner.";
+        };
         snacks = lib.mkOption {
           type = lib.types.attrsOf (pkgs.formats.json {}).type;
           default = {};
@@ -93,6 +104,11 @@ in
           for _, provider in ipairs({ "node", "perl", "python3", "ruby" }) do
             vim.g["loaded_" .. provider .. "_provider"] = 0
           end
+          vim.o.winborder = ${lib.generators.toLua {} (
+            if builtins.isList cfg.border
+            then lib.concatStringsSep "," cfg.border
+            else cfg.border
+          )}
         '')
         (lib.optionalString (cfg.snacks != {}) ''
           require("snacks").setup(${lib.generators.toLua {} cfg.snacks})
@@ -194,6 +210,37 @@ in
           themed = true;
           kept = true;
         };
+      };
+      border-wrong-length-rejected = {
+        protects = "custom neovim.border lists with other than 8 cells are rejected by the option type";
+        uses = ["colorscheme"];
+        moduleSystem = "bundles";
+        host.myconfig.ifEnabled.neovim.border = ["+" "-" "+"];
+        expr = result: result.packages.neovim.drvPath;
+        fails = true;
+      };
+      border-comma-cell-rejected = {
+        protects = "custom neovim.border cells containing commas cannot corrupt winborder's comma-separated serialization";
+        uses = ["colorscheme"];
+        moduleSystem = "bundles";
+        host.myconfig.ifEnabled.neovim.border = ["," "-" "+" "|" "+" "-" "+" "|"];
+        expr = result: result.packages.neovim.drvPath;
+        fails = true;
+      };
+      custom-border-reaches-winborder = {
+        protects = "a custom 8-cell neovim.border replaces a lower source's preset whole and reaches Neovim's winborder option";
+        uses = ["colorscheme"];
+        moduleSystem = "bundles";
+        modules.fixture-border.myconfig.always.neovim.border = "rounded";
+        host.myconfig.ifEnabled.neovim.border = ["+" "-" "+" "|" "+" "-" "+" "|"];
+        build = result:
+          pkgs.runCommand "neovim-custom-winborder" {} ''
+            export HOME=$TMPDIR/home XDG_CONFIG_HOME=$TMPDIR/config XDG_DATA_HOME=$TMPDIR/data
+            export XDG_STATE_HOME=$TMPDIR/state XDG_CACHE_HOME=$TMPDIR/cache
+            mkdir -p "$HOME"
+            ${lib.getExe result.packages.neovim} --headless -i NONE -c 'lua if vim.o.winborder ~= "+,-,+,|,+,-,+,|" then print("unexpected winborder: " .. vim.o.winborder); vim.cmd("cquit") end; vim.cmd("qa!")'
+            touch "$out"
+          '';
       };
     };
   })
