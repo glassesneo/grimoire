@@ -5,28 +5,15 @@
 }:
 delib.module ({myconfig, ...}: {
   name = "neovim.cmdline";
-  meta.description = "Present Neovim command and search input in a popup without replacing messages or notifications.";
+  meta.description = "Present Neovim command, search, and message UI with ui2 and a centered command-line popup.";
   options.enable = delib.boolOption true;
   tests.fixture = ["neovim"];
 
   tests.cases = {pkgs, ...}: {
-    popup-resize = {
-      moduleSystem = "bundles";
-      uses = ["colorscheme"];
-      protects = "the command popup fits narrow editors and restores its preferred width when the editor grows";
-      build = result:
-        pkgs.runCommand "neovim-cmdline-popup-resize" {} ''
-          export HOME=$TMPDIR/home XDG_CONFIG_HOME=$TMPDIR/config XDG_DATA_HOME=$TMPDIR/data
-          export XDG_STATE_HOME=$TMPDIR/state XDG_CACHE_HOME=$TMPDIR/cache
-          mkdir -p "$HOME"
-          ${lib.getExe result.packages.neovim} --headless -i NONE -c 'lua local ok, err = pcall(dofile, "${./tests/resize.lua}"); if not ok then print(err); vim.cmd("cquit") end'
-          touch "$out"
-        '';
-    };
     borderless-popup = {
       moduleSystem = "bundles";
       uses = ["colorscheme"];
-      protects = "with default borderless neovim.border, cmdline and input prompt popups render without border glyphs or prompt-title errors";
+      protects = "with default borderless neovim.border, the cmdline popup initializes with cmdheight 0 and no border";
       build = result:
         pkgs.runCommand "neovim-cmdline-borderless-popup" {} ''
           export HOME=$TMPDIR/home XDG_CONFIG_HOME=$TMPDIR/config XDG_DATA_HOME=$TMPDIR/data
@@ -39,7 +26,7 @@ delib.module ({myconfig, ...}: {
     shadow-popup = {
       moduleSystem = "bundles";
       uses = ["colorscheme"];
-      protects = "shadow neovim.border mounts cmdline and input prompt popups without failing on border title text";
+      protects = "shadow neovim.border applies cleanly to the cmdline floating window";
       host.myconfig.ifEnabled.neovim.border = "shadow";
       build = result:
         pkgs.runCommand "neovim-cmdline-shadow-popup" {} ''
@@ -53,7 +40,7 @@ delib.module ({myconfig, ...}: {
     custom-popup-border = {
       moduleSystem = "bundles";
       uses = ["colorscheme"];
-      protects = "custom 8-cell neovim.border reaches both cmdline_popup and cmdline_input";
+      protects = "custom 8-cell neovim.border reaches tiny-cmdline as a valid floating-window border specification";
       host.myconfig.ifEnabled.neovim.border = ["+" "-" "+" "|" "+" "-" "+" "|"];
       build = result:
         pkgs.runCommand "neovim-cmdline-custom-popup-border" {} ''
@@ -67,7 +54,7 @@ delib.module ({myconfig, ...}: {
   };
 
   myconfig.ifEnabled.neovim.settings = {pkgs, ...}: {
-    plugins.start = [pkgs.vimPlugins.noice-nvim];
+    plugins.start = [pkgs.vimPlugins.tiny-cmdline-nvim];
     initLua = ''
       vim.g.grimoire_cmdline = ${lib.generators.toLua {} {inherit (myconfig.neovim) border;}}
     '';

@@ -1,45 +1,34 @@
 assert(vim.v.errmsg == "", vim.v.errmsg)
+assert(vim.o.cmdheight == 0, "expected cmdheight = 0, got " .. tostring(vim.o.cmdheight))
 
-local Config = require("noice.config")
-local Message = require("noice.message")
-local View = require("noice.view")
+local tiny_cmdline = require("tiny-cmdline")
+assert(tiny_cmdline._initialized, "tiny-cmdline was not initialized")
+assert(
+  not vim.tbl_contains(tiny_cmdline.config.native_types, "/")
+    and not vim.tbl_contains(tiny_cmdline.config.native_types, "?"),
+  "search prompts should not be excluded from the centered popup"
+)
 
-require("noice").setup = Config.setup
-vim.api.nvim_exec_autocmds("CmdlineEnter", {})
-
-local function render(view_name, title)
-  local view = View.get_view(view_name)
-  if title then
-    local message = Message("cmdline")
-    message:set("value")
-    message.title = title
-    view._messages = { message }
-  end
-  view:show()
-  local lines = view._nui.border and view._nui.border.bufnr
-    and vim.api.nvim_buf_get_lines(view._nui.border.bufnr, 0, -1, false)
-    or {}
-  view:hide()
-  return lines
+local function open_border(spec)
+  local buf = vim.api.nvim_create_buf(false, true)
+  local win = vim.api.nvim_open_win(buf, false, {
+    relative = "editor",
+    row = 1,
+    col = 1,
+    width = 20,
+    height = 1,
+    border = spec,
+  })
+  local applied = vim.api.nvim_win_get_config(win).border
+  vim.api.nvim_win_close(win, true)
+  return applied
 end
 
-local input_view = ((Config.options.cmdline.format.input and Config.options.cmdline.format.input.view)
-  or "cmdline_input")
+local expected = vim.o.winborder == "+,-,+,|,+,-,+,|" and { "+", "-", "+", "|", "+", "-", "+", "|" } or vim.o.winborder
 
-if vim.o.winborder == "+,-,+,|,+,-,+,|" then
-  local popup = render("cmdline_popup")
-  assert(popup[1]:match("^%+%-+%+$") ~= nil, "custom border top edge was not applied to cmdline_popup")
-  assert(popup[2]:match("^| +|$") ~= nil, "custom border side edges were not applied to cmdline_popup")
-  assert(popup[3]:match("^%+%-+%+$") ~= nil, "custom border bottom edge was not applied to cmdline_popup")
-
-  local input_lines = render(input_view, " Prompt ")
-  assert(input_lines[1]:match("^%+%-+%+$") ~= nil, "cmdline input kept a different border from cmdline_popup")
-else
-  assert(vim.deep_equal(render("cmdline_popup"), { "" }), "borderless or shadow popup rendered border glyphs")
-  assert(
-    vim.deep_equal(render(input_view, " Prompt "), { "" }),
-    "borderless or shadow cmdline input failed or rendered border glyphs on prompt titles"
-  )
-end
+assert(
+  vim.deep_equal(open_border(tiny_cmdline.config.border), open_border(expected)),
+  "tiny-cmdline border did not match neovim.border (" .. vim.o.winborder .. ")"
+)
 
 vim.cmd("qa!")
