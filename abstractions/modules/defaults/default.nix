@@ -45,7 +45,7 @@ delib.module {
     declared = config.platform.darwin.defaults;
     safeDomain = name: builtins.match "[A-Za-z0-9][A-Za-z0-9._-]*" name != null;
     leaves = path: value:
-      if builtins.isAttrs value
+      if builtins.isAttrs value && !plist.isData value
       then lib.concatLists (lib.mapAttrsToList (key: leaves (path ++ [key])) value)
       else [{inherit path value;}];
     domainProblems = name: entry:
@@ -153,6 +153,7 @@ delib.module {
             count = -1;
             ratio = 0.1 + 0.2;
             tiny = 1.0e-7;
+            blob = mylib.plist.data "hi";
             "A&B" = {
               nested = ["<value>"];
               deeper.leaf = "y";
@@ -195,18 +196,20 @@ delib.module {
             count = lib.hasInfix "<integer>-1</integer>" values.count;
             ratio = lib.hasInfix "<real>0.30000000000000004</real>" values.ratio;
             tiny = lib.hasInfix "<real>1e-07</real>" values.tiny;
+            blob = lib.hasInfix "<data>aGk=</data>" values.blob;
             nested = lib.hasInfix "<string>&lt;value&gt;</string>" values."A&B/nested";
           };
           inherit (app) actions;
           globalActions = domains.NSGlobalDomain.actions;
         };
         expected = {
-          paths = [["A&B" "deeper" "leaf"] ["A&B" "nested"] ["count"] ["flag"] ["other"] ["ratio"] ["tiny"]];
+          paths = [["A&B" "deeper" "leaf"] ["A&B" "nested"] ["blob"] ["count"] ["flag"] ["other"] ["ratio"] ["tiny"]];
           xml = {
             flag = true;
             count = true;
             ratio = true;
             tiny = true;
+            blob = true;
             nested = true;
           };
           actions = [

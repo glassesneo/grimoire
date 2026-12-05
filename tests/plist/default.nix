@@ -48,5 +48,24 @@ in {
       };
       expected = "<dict><key>flag</key><true/><key>items</key><array><integer>1</integer><string>a&lt;b</string></array></dict>";
     };
+    data-values-serialize-as-base64 = {
+      protects = "plist.data values are accepted and serialized as Base64 <data> across padding lengths";
+      expr = {
+        valid = map plist.validValue [(plist.data "hi") (plist.data 123)];
+        encoded = map (s: body (plist.data s)) ["" "f" "fo" "foo" "foob" "fooba" "foobar"];
+      };
+      expected = {
+        valid = [true false];
+        encoded = [
+          "<data></data>"
+          "<data>Zg==</data>"
+          "<data>Zm8=</data>"
+          "<data>Zm9v</data>"
+          "<data>Zm9vYg==</data>"
+          "<data>Zm9vYmE=</data>"
+          "<data>Zm9vYmFy</data>"
+        ];
+      };
+    };
   };
 }
