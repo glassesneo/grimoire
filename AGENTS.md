@@ -36,6 +36,8 @@ For repository changes:
 3. When adding or changing a test case, confirm that it fails against an implementation that violates the statement it covers, such as the code before a fix or a deliberate breakage restored afterwards, and report the result.
 4. Before completion, run `just check-full`, the full gate that pre-push runs on outgoing tip trees; commit runs only selected checks. The hooks are local gates: do not bypass them with `--no-verify`.
 
+Local operations that do not require root privileges—such as `just hjem switch` for the current host—may be run without asking when a change affects the local environment or needs live verification; leave privileged (`sudo`) or remote switches (`just darwin switch`, `just all switch`, `--target`) to the user unless requested.
+
 For read-only work, report what was inspected and which behavior remains unverified; do not run a formatter as part of the inspection.
 
 Report any required check or live behavior that was not exercised, with the reason.
