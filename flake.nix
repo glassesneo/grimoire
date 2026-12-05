@@ -206,14 +206,22 @@
           pkgs.just
           pkgs.nix-fast-build
           inputs.tack.packages.${system}.default
+          pkgs.alejandra
+          pkgs.deadnix
+          pkgs.statix
           pkgs.nushell
           pkgs.bun
           pkgs.oxfmt
           pkgs.oxlint
           pkgs.tsgolint
+          pkgs.vtsls
           inputs.bun2nix.packages.${system}.default
           pkgs.emmylua-ls
           pkgs.emmylua-check
+          pkgs.emmylua-formatter
+          pkgs.crystal
+          pkgs.crystalline
+          pkgs.clang-tools
           self.packages.${system}.hjem
         ];
         inherit (commitHooks) shellHook;
