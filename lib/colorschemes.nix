@@ -36,7 +36,7 @@ in {
 
   ghosttyTheme =
     documented {
-      description = "A palette as the keys of Ghostty's theme format, which Rex also imports.";
+      description = "A palette as the keys of Ghostty's theme format.";
       arguments.palette = "A value of `palette`.";
     } (palette: {
       inherit (palette) background foreground;

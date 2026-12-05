@@ -53,7 +53,7 @@ delib.host {
       window-padding-x = 8;
       window-padding-y = 6;
     };
-    rex = {
+    rex.client = {
       fontSize = 16;
       paddingX = 0;
       paddingY = 0;
