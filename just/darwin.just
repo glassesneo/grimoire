@@ -13,7 +13,8 @@ build $host=`hostname -s`:
 [doc('''
   Set the system profile and activate nix-darwin with sudo on the target machine.
   Builds locally; with --target, copies the closure over ssh-ng without signature
-  checks and activates over SSH. Does not apply Hjem.
+  checks, substituting on the target the paths its caches hold, and activates over
+  SSH. Does not apply Hjem.
 ''')]
 switch $host=`hostname -s` $target='' $source='':
   use {{ quote(apply) }} *; darwin $env.host --target $env.target --flake $env.source

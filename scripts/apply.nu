@@ -32,8 +32,10 @@ def realize [stage: string, root: string, flags: list<string>, ...attrs: string]
   $paths
 }
 
+# The target substitutes paths its own caches hold instead of receiving this
+# machine's copies, which an app updating itself in the store can have altered.
 def push [stage: string, target: string, ...paths: string] {
-  step $stage { ^nix copy --no-check-sigs --to $'ssh-ng://($target)' ...$paths }
+  step $stage { ^nix copy --no-check-sigs --substitute-on-destination --to $'ssh-ng://($target)' ...$paths }
 }
 
 # Keeps the selected candidate alive for the whole switch, even if a new import

@@ -14,7 +14,8 @@ build $host=`hostname -s`:
   Apply Hjem files/packages, then reconcile services and user defaults as the
   same target user. Hjem uses $USER locally and the SSH user remotely.
   Remote application builds locally, copies closures and flake source over ssh-ng
-  without signature checks, then activates over SSH.
+  without signature checks (the target substitutes closure paths its caches hold),
+  then activates over SSH.
 ''')]
 switch $host=`hostname -s` $target='' $source='':
   use {{ quote(apply) }} *; hjem $env.host --target $env.target --flake $env.source
