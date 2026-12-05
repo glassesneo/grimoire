@@ -1,12 +1,52 @@
 {
+  "$declared": {
+    "blink-cmp": "github:saghen/blink.cmp/main",
+    "brew-api": "github:BatteredBunny/brew-api/main",
+    "brew-taps-api": "github:glassesneo/brew-taps-api/main",
+    "cask2nix": "github:glassesneo/cask2nix/main",
+    "denix": "github:yunfachi/denix/rewrite",
+    "elio": "github:elio-fm/elio/main",
+    "eyeliner-nvim": "github:jinh0/eyeliner.nvim",
+    "git-hooks": "github:cachix/git-hooks.nix",
+    "hjem": "github:feel-co/hjem",
+    "imprynt": "github:glassesneo/imprynt",
+    "kanata-darwin": "github:not-in-stock/kanata-darwin/main",
+    "llm-agents": "github:numtide/llm-agents.nix",
+    "maple-font": "github:subframe7536/maple-font",
+    "maple-font-jp-base": "https://github.com/subframe7536/maple-font/releases/download/cjk-base/jp-base-static.zip",
+    "media-control": "github:ungive/media-control",
+    "mediaremote-adapter": "github:ungive/mediaremote-adapter/master",
+    "mnw": "github:Gerg-L/mnw/master",
+    "neovim-nightly-overlay": "github:nix-community/neovim-nightly-overlay/master",
+    "nix-darwin": "github:nix-darwin/nix-darwin/master",
+    "nix-mac-app-identity": "github:natsukium/nix-mac-app-identity/main",
+    "nix-secrets": "github:unnamed-systems/nix-secrets",
+    "nix-wrapper-modules": "github:nix-community/nix-wrapper-modules/main",
+    "nixpkgs": "github:nixos/nixpkgs/nixpkgs-unstable",
+    "omniwm": "github:mst-mkt/omniwm.nix/main",
+    "phibrowser-cli": "github:phibrowser/phibrowser-cli",
+    "ponytail": "github:DietrichGebert/ponytail/main",
+    "rose-pine-alacritty": "github:rose-pine/alacritty/main",
+    "rose-pine-eza": "github:rose-pine/eza/main",
+    "rose-pine-fzf": "github:rose-pine/fzf/main",
+    "rose-pine-tm-theme": "github:rose-pine/tm-theme/main",
+    "rose-pine-zellij": "github:rose-pine/zellij/main",
+    "spicetify-nix": "github:Gerg-L/spicetify-nix/master",
+    "tack": "github:manic-systems/tack",
+    "tree-sitter-moonbit": "github:moonbitlang/tree-sitter-moonbit/main",
+    "treefmt-nix": "github:numtide/treefmt-nix",
+    "vicinae": "github:vicinaehq/vicinae/main",
+    "vim-zellij-navigator.wasm": "https://github.com/hiasr/vim-zellij-navigator/releases/download/{tag}/vim-zellij-navigator.wasm",
+    "zabrze": "github:Ryooooooga/zabrze"
+  },
   "blink-cmp": {
     "type": "github",
     "owner": "saghen",
     "repo": "blink.cmp",
     "rev": "3d3631f641e6e9b60066f269f435d23c524ceeb0",
     "narHash": "sha256-t0S5HAz6WMPmtRS5qWYcUKwQ41cPLyMSx1kSuFyFmt4=",
-    "public": true,
-    "lastModified": 1794790418
+    "lastModified": 1794790418,
+    "public": true
   },
   "brew-api": {
     "type": "github",
@@ -101,8 +141,8 @@
     "repo": "kanata-darwin",
     "rev": "06455bef3f277717eea198dd139d94f40e4159b8",
     "narHash": "sha256-j0i/NzVyEKw+bLwoJF569hqE2DOBzI3dKshcHcT8GLk=",
-    "public": true,
-    "lastModified": 1792671177
+    "lastModified": 1792671177,
+    "public": true
   },
   "llm-agents": {
     "type": "github",
@@ -153,8 +193,8 @@
     "repo": "mnw",
     "rev": "a582dbedf7c8ec7effa6939ac5bdd23b27267d1b",
     "narHash": "sha256-6IWPAMEotKY/nQvs1kU6qwMwCXTeW5HlOhw2RwFHFdI=",
-    "public": true,
-    "lastModified": 1790357809
+    "lastModified": 1790357809,
+    "public": true
   },
   "neovim-nightly-overlay": {
     "type": "github",
@@ -162,8 +202,8 @@
     "repo": "neovim-nightly-overlay",
     "rev": "b7b982998aa2bcfb4d7f3eff90d8add9e08bd359",
     "narHash": "sha256-cN+FOHj9OVn3H7WD6a083YpuNTNHssLU3+kdnXRSwRM=",
-    "public": true,
-    "lastModified": 1795305755
+    "lastModified": 1795305755,
+    "public": true
   },
   "nix-darwin": {
     "type": "github",
@@ -280,8 +320,8 @@
     "repo": "spicetify-nix",
     "rev": "cd7d88aca6db91899373d5574bb252547f4c8c2c",
     "narHash": "sha256-An9Qcr31Z+PmF4TlJWY6RkM4yPbBKc2vkyp6NctvMEk=",
-    "public": true,
-    "lastModified": 1794871977
+    "lastModified": 1794871977,
+    "public": true
   },
   "systems": {
     "type": "github",
@@ -303,6 +343,19 @@
     "tag": "v2.0.0",
     "version": "2.0.0"
   },
+  "tree-sitter-moonbit": {
+    "type": "github",
+    "owner": "moonbitlang",
+    "repo": "tree-sitter-moonbit",
+    "rev": "dd8c9ebab659cf5cd039342704e42aca88b2b34a",
+    "narHash": "sha256-z912UtIX8619N3rVlX0xhCv3vB0M+xc+e+pgn9UUyGU=",
+    "lastModified": 1794983934,
+    "archive": {
+      "hash": "sha256-UCmCjl5htH+ucSCcKPRCK3/ilZVtGFl2Hu8vSdRZWvE=",
+      "outHash": "sha256-8XBXM1QNnz82Ct3x3hj/lJSX3ygLhWR0AKnUj+p28is="
+    },
+    "public": true
+  },
   "treefmt-nix": {
     "type": "github",
     "owner": "numtide",
@@ -318,8 +371,8 @@
     "repo": "vicinae",
     "rev": "3570314783f49b345af3cba12e7e201be6379396",
     "narHash": "sha256-1/rsjMmp27JfIiGmKNn6vo/fvTEXWd/+RoPzvmho6Ns=",
-    "public": true,
-    "lastModified": 1795145015
+    "lastModified": 1795145015,
+    "public": true
   },
   "vim-zellij-navigator.wasm": {
     "type": "fixed",
@@ -338,44 +391,5 @@
     "public": true,
     "tag": "v0.7.3",
     "version": "0.7.3"
-  },
-  "$declared": {
-    "blink-cmp": "github:saghen/blink.cmp/main",
-    "brew-api": "github:BatteredBunny/brew-api/main",
-    "brew-taps-api": "github:glassesneo/brew-taps-api/main",
-    "cask2nix": "github:glassesneo/cask2nix/main",
-    "denix": "github:yunfachi/denix/rewrite",
-    "elio": "github:elio-fm/elio/main",
-    "eyeliner-nvim": "github:jinh0/eyeliner.nvim",
-    "git-hooks": "github:cachix/git-hooks.nix",
-    "hjem": "github:feel-co/hjem",
-    "imprynt": "github:glassesneo/imprynt",
-    "kanata-darwin": "github:not-in-stock/kanata-darwin/main",
-    "llm-agents": "github:numtide/llm-agents.nix",
-    "maple-font": "github:subframe7536/maple-font",
-    "maple-font-jp-base": "https://github.com/subframe7536/maple-font/releases/download/cjk-base/jp-base-static.zip",
-    "media-control": "github:ungive/media-control",
-    "mediaremote-adapter": "github:ungive/mediaremote-adapter/master",
-    "mnw": "github:Gerg-L/mnw/master",
-    "neovim-nightly-overlay": "github:nix-community/neovim-nightly-overlay/master",
-    "nix-darwin": "github:nix-darwin/nix-darwin/master",
-    "nix-mac-app-identity": "github:natsukium/nix-mac-app-identity/main",
-    "nix-secrets": "github:unnamed-systems/nix-secrets",
-    "nix-wrapper-modules": "github:nix-community/nix-wrapper-modules/main",
-    "nixpkgs": "github:nixos/nixpkgs/nixpkgs-unstable",
-    "omniwm": "github:mst-mkt/omniwm.nix/main",
-    "phibrowser-cli": "github:phibrowser/phibrowser-cli",
-    "ponytail": "github:DietrichGebert/ponytail/main",
-    "rose-pine-alacritty": "github:rose-pine/alacritty/main",
-    "rose-pine-eza": "github:rose-pine/eza/main",
-    "rose-pine-fzf": "github:rose-pine/fzf/main",
-    "rose-pine-tm-theme": "github:rose-pine/tm-theme/main",
-    "rose-pine-zellij": "github:rose-pine/zellij/main",
-    "spicetify-nix": "github:Gerg-L/spicetify-nix/master",
-    "tack": "github:manic-systems/tack",
-    "treefmt-nix": "github:numtide/treefmt-nix",
-    "vicinae": "github:vicinaehq/vicinae/main",
-    "vim-zellij-navigator.wasm": "https://github.com/hiasr/vim-zellij-navigator/releases/download/{tag}/vim-zellij-navigator.wasm",
-    "zabrze": "github:Ryooooooga/zabrze"
   }
 }

@@ -104,6 +104,10 @@ exclude_follow = ["nixpkgs"]
 [inputs."neovim.completion".blink-cmp]
 url = "github:saghen/blink.cmp/main"
 
+[inputs."neovim.languages.moonbit".tree-sitter-moonbit]
+url  = "github:moonbitlang/tree-sitter-moonbit/main"
+type = "fetch"
+
 [inputs."neovim.motion".eyeliner-nvim]
 url  = "github:jinh0/eyeliner.nvim"
 type = "fetch"

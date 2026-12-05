@@ -9,11 +9,15 @@ delib.module ({
   ...
 }: {
   name = "neovim.languages.objc";
-  tests.fixture = ["neovim.languages" "neovim.treesitter"];
+  tests.fixture = ["neovim.languages" "neovim.lsp" "neovim.treesitter"];
   meta.description = "Configure Objective-C editing support in Neovim.";
 
   options = with delib; {
     enable = boolOption true;
+    lsp = {
+      enable = boolOption true;
+      format = boolOption true;
+    };
     treesitter = {
       enable = boolOption true;
       highlight = boolOption true;
@@ -21,14 +25,25 @@ delib.module ({
     };
   };
 
-  myconfig.ifEnabled.neovim.treesitter.registrations = lib.optionalAttrs cfg.treesitter.enable {
-    objc = {
-      grammars = with myconfig.neovim.treesitter.grammars; [objc];
-      filetypes = {
-        objc = "objc";
-        objcpp = "objc";
+  myconfig.ifEnabled = {
+    neovim.lsp.registrations = lib.optionalAttrs cfg.lsp.enable {
+      objc = {
+        filetypes = [
+          "objc"
+          "objcpp"
+        ];
+        servers.clangd.format = cfg.lsp.format;
       };
-      inherit (cfg.treesitter) highlight indent;
+    };
+    neovim.treesitter.registrations = lib.optionalAttrs cfg.treesitter.enable {
+      objc = {
+        grammars = with myconfig.neovim.treesitter.grammars; [objc];
+        filetypes = {
+          objc = "objc";
+          objcpp = "objc";
+        };
+        inherit (cfg.treesitter) highlight indent;
+      };
     };
   };
 })
