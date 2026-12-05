@@ -9,7 +9,19 @@ mylib.schemeThemes {
       plugins.start = [pkgs.vimPlugins.rose-pine];
       # After every feature's setup: the scheme sets the final highlights.
       initLua = lib.mkAfter ''
-        require("rose-pine").setup({ variant = "main", dark_variant = "main" })
+        require("rose-pine").setup({
+          variant = "main",
+          dark_variant = "main",
+          highlight_groups = {
+            NormalFloat = { bg = "base" },
+            FloatBorder = { bg = "base" },
+            FloatTitle = { bg = "base" },
+            Pmenu = { bg = "base" },
+            BlinkCmpDoc = { bg = "base" },
+            BlinkCmpDocBorder = { bg = "base" },
+            BlinkCmpDocSeparator = { bg = "base" },
+          },
+        })
         vim.cmd.colorscheme("rose-pine")
       '';
     };
