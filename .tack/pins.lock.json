@@ -52,12 +52,12 @@
     "type": "github",
     "owner": "BatteredBunny",
     "repo": "brew-api",
-    "rev": "625b66b4c179a9d8ad3204faee40e2701467d035",
-    "narHash": "sha256-pux3V4FXQs17k2XoX/PCz3fJDEKrrt/znJNTFaOCnBs=",
-    "lastModified": 1796437049,
+    "rev": "b148587aa9c4c6ae6d007065b7f073dfdebe3ecb",
+    "narHash": "sha256-9bCk3enHTyGmjPOWLoBnDeEHKMt0ityMMNGbqNo2PDE=",
+    "lastModified": 1796520551,
     "archive": {
-      "hash": "sha256-d4NTCsrjITRDmSafHXhzFvEdMelIh2koADD7IdtIFZk=",
-      "outHash": "sha256-4EPVsFYu128xi6sohqaJNEVjGTiVsuuWGl8PHJtXGJ0="
+      "hash": "sha256-50RzhBfzAGUybPWsFDn7nXQ5GqmdYuCS7YlqMpqzebA=",
+      "outHash": "sha256-EsYWEkZt49YGxrsN8Px3xMT6JNi8UYsW5bAVfaBLYBg="
     },
     "public": true
   },
@@ -65,8 +65,13 @@
     "type": "github",
     "owner": "glassesneo",
     "repo": "brew-taps-api",
-    "rev": "0ffdda7195521227797805158b20ccd40cb9f677",
-    "narHash": "sha256-VyB6Cb8EMxOoAk4sSs0aNkMyXVWMcTbflj9IfSA6AhI=",
+    "rev": "788ac84930ac4dce1d77d428804a84ed4cef0125",
+    "narHash": "sha256-83z66T8I13KKjtyvKshw2JhCD2xAiXzqoqf+qX1tn3s=",
+    "lastModified": 1796385391,
+    "archive": {
+      "hash": "sha256-dt/46c0M9DlTDOrdOfCK9jUKja4Y4iUiAyFatKpO4o4=",
+      "outHash": "sha256-qkjEI3+TYB7WI0LVBemXE/vPBXYnW+k0DIfRGYCyGTs="
+    },
     "public": true
   },
   "cask2nix": {
