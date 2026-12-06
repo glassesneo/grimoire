@@ -26,6 +26,9 @@ delib.module ({
       min-free = cfg.minFree * 1024 * 1024 * 1024;
       max-free = cfg.maxFree * 1024 * 1024 * 1024;
       connect-timeout = 5;
+      download-buffer-size = 268435456;
+      http-connections = 128;
+      max-substitution-jobs = 32;
       fallback = true;
       use-xdg-base-directories = true;
       keep-outputs = cfg.keepOutputs;
