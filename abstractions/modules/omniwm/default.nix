@@ -126,8 +126,7 @@ in
         overview.enabled = true;
         windowSwitcher = {
           enabled = true;
-          commandTab = "activeWorkspace";
-          optionTab = "allWorkspaces";
+          commandTab = "allWorkspaces";
           order = "lastUsed";
         };
         gestures = {
