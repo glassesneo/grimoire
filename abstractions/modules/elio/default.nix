@@ -37,7 +37,10 @@ in
 
     options = {pkgs, ...}: let
       inherit (lib) types;
-      upstream = pkgs.callPackage "${inputs.elio}/nix/package.nix" {};
+      # elio 1.15.0 declares rust-version = "1.99" while pinned nixpkgs provides 1.98.
+      upstream = (pkgs.callPackage "${inputs.elio}/nix/package.nix" {}).overrideAttrs (old: {
+        cargoBuildFlags = (old.cargoBuildFlags or []) ++ ["--ignore-rust-version"];
+      });
       patched =
         if cfg.patches == []
         then upstream
