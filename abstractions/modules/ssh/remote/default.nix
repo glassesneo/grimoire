@@ -71,7 +71,7 @@ delib.module ({myconfig, ...}: {
       pattern = "*github.com*";
       program = "ssh";
     };
-    token = config.security.nix-secrets.secrets.github-read-token.path;
+    token = config.secrets.paths.github-read-token;
     credentialHelper = pkgs.writeShellScript "github-read-token-credential" ''
       [ "$1" = get ] && [ -r ${lib.escapeShellArg token} ] || exit 0
       printf 'username=x-access-token\npassword=%s\n' "$(cat ${lib.escapeShellArg token})"

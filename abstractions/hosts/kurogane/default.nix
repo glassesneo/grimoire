@@ -50,15 +50,6 @@ delib.host {
         allowedUsers = ["594106068544782338"];
       };
     };
-    secrets.names = [
-      "vercel-ai-gateway-api-key"
-      "openrouter-api-key"
-      "opencode-api-key"
-      "mistral-api-key"
-      "zai-api-key"
-      "cohere-api-key"
-      "command-code-api-key"
-    ];
   };
 
   darwin.ifEnabled = {config, ...}: {

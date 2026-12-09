@@ -103,7 +103,7 @@ The index below names each mechanism; its option descriptions, documented functi
 - `abstractions/modules/defaults/`: user defaults declarations and Darwin lowering, with ownership, restoration and change actions in `reconciler/reconciler.cr`.
 - `abstractions/modules/colorscheme/`: color schemes, each the module `colorscheme.<name>` declared with `mylib.colorschemes.scheme` (`lib/colorschemes.nix`), which `roles.colorscheme` holds. Each application maps the held palette, or a scheme-specific theme from `mylib.schemeThemes` (`lib/scheme-themes.nix`), in its `<application>.colorscheme` module.
 - `abstractions/modules/exclusive/`: files that only one location may define, in Hjem's file sets and nix-darwin's `environment.etc`.
-- `abstractions/modules/nix-secrets/`: standalone compatibility for upstream nix-secrets options and manifest-based Darwin user activation.
+- `abstractions/modules/secrets/`: user secret declarations, per-host recipient derivation for the nix-secrets CLI, and verified RAM-disk Darwin activation.
 - `lib/plist.nix`: the plist values that defaults accept and their serialization, also used for the services module's LaunchAgent.
 - `lib/fragments.nix`: named fragments ordered by dependency, for a file that several features contribute to.
 - `lib/pins.nix`: validation that every declared pin in `.tack/pins.toml` belongs to `core` or a declared module, and the pin-to-check mapping published in `lib.checks.<system>.pinChecks` for commit-time selection.

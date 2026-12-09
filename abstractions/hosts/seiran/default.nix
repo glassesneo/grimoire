@@ -73,15 +73,6 @@ delib.host {
     };
     mcp.web.enable = true;
     pi.mcpServers = ["web"];
-    secrets.names = [
-      "vercel-ai-gateway-api-key"
-      "openrouter-api-key"
-      "opencode-api-key"
-      "mistral-api-key"
-      "zai-api-key"
-      "cohere-api-key"
-      "command-code-api-key"
-    ];
   };
 
   hjem.ifEnabled = {config, ...}: {

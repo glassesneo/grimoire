@@ -5,7 +5,7 @@
 }:
 delib.module ({myconfig, ...}: {
   name = "ai-mop";
-  tests.fixture = ["agents" "nix-secrets" "secrets"];
+  tests.fixture = ["agents" "secrets"];
   meta.description = "Provide an isolated Pi workbench for trying INIAD AI MOP models and tool calls.";
 
   options = {
@@ -31,10 +31,10 @@ delib.module ({myconfig, ...}: {
   myconfig.ifEnabled.secrets.required = ["ai-mop-api-key"];
 
   hjem.always = {config, ...}: let
-    secrets = config.security.nix-secrets.secrets;
+    inherit (config.secrets) paths;
   in
-    lib.mkIf (secrets ? ai-mop-api-key) {
-      environment.sessionVariables.AI_MOP_API_KEY_FILE = secrets.ai-mop-api-key.path;
+    lib.mkIf (paths ? ai-mop-api-key) {
+      environment.sessionVariables.AI_MOP_API_KEY_FILE = paths.ai-mop-api-key;
     };
 
   hjem.ifEnabled = {pkgs, ...}: {

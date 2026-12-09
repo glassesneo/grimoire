@@ -113,10 +113,6 @@ url  = "github:jinh0/eyeliner.nvim"
 type = "fetch"
 tag  = "v{version}"
 
-[inputs.nix-secrets]
-url    = "github:unnamed-systems/nix-secrets"
-frozen = "857a7594bc4cd65533bc9fcdd056dc843e10e441"
-
 [inputs.omniwm]
 url  = "github:mst-mkt/omniwm.nix/main"
 type = "fetch"
@@ -125,6 +121,9 @@ type = "fetch"
 url  = "github:phibrowser/phibrowser-cli"
 type = "fetch"
 tag  = "v{version}"
+
+[inputs.secrets.nix-secrets]
+url = "github:unnamed-systems/nix-secrets"
 
 [inputs.sketchybar.media-control]
 url  = "github:ungive/media-control"

@@ -4,11 +4,18 @@
   username,
 }: let
   system = "aarch64-darwin";
-  probe = import ../abstractions/modules/nix-secrets/probe.nix;
+  inputs = import ../.tack {};
+  probe = import ../abstractions/modules/secrets/probe.nix;
   configuration = flake.lib.compose [
     ../abstractions/modules/app-identity/default.nix
+    ../abstractions/modules/exclusive/default.nix
+    ../abstractions/modules/roles/login-shell/default.nix
     ../abstractions/modules/services/default.nix
-    ../abstractions/modules/nix-secrets/default.nix
+    ../abstractions/modules/shell/zsh/default.nix
+    ../abstractions/modules/shell/zsh/interactive/default.nix
+    ../abstractions/modules/shell/zsh/interactive/zabrze/default.nix
+    ../abstractions/modules/ssh/default.nix
+    ../abstractions/modules/secrets/default.nix
     ({delib, ...}:
       delib.host {
         name = "smoke";
@@ -21,7 +28,7 @@
       })
   ];
 in
-  probe.farm flake.inputs.nixpkgs.legacyPackages.${system} (configuration.genSystem {
+  probe.farm inputs.nixpkgs.legacyPackages.${system} (configuration.genSystem {
     moduleSystem = "hjem";
     host = "smoke";
     extraArgs = {inherit system username homeDirectory;};

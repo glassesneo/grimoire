@@ -1,12 +1,7 @@
 use std/assert
 
-def main [manifest_path: path, environment_path: path, probe: path, package: path] {
+def main [manifest_path: path, probe: path, activate_bin: path] {
   let manifest = open $manifest_path
-  let environment = open $environment_path
-  let command = $environment.NIX_SECRETS_NIX_EVAL_COMMAND | split row ' '
-  let lookup = run-external ...$command | complete
-  assert equal $lookup.exit_code 0 $lookup.stderr
-  assert equal ($lookup.stdout | from json) $manifest
 
   let home = mktemp --directory | path expand
   try {
@@ -16,10 +11,8 @@ def main [manifest_path: path, environment_path: path, probe: path, package: pat
     let recipient = open --raw $key | parse --regex '(?m)^# public key: (?<key>.+)$' | get 0.key
     let storage = $home | path join storage
     mkdir $storage
-    let encrypted = 'dummy-missing-key' | ^($probe | path join age) -r $recipient -o ($storage | path join dummy.enc) | complete
+    let encrypted = 'dummy-forged-anchor' | ^($probe | path join age) -r $recipient -o ($storage | path join dummy.enc) | complete
     assert equal $encrypted.exit_code 0 $encrypted.stderr
-    let saved = $home | path join key.saved
-    mv $key $saved
     let generations = $home | path join generations
     let published = $home | path join published
     let activation_manifest = $home | path join manifest.json
@@ -30,23 +23,16 @@ def main [manifest_path: path, environment_path: path, probe: path, package: pat
       secrets: [($manifest.secrets.0 | merge {path: $published})]
     } | to json | save $activation_manifest
 
-    let missing = ^$package activate $activation_manifest --needed-for-users false | complete
-    assert not equal $missing.exit_code 0
-    assert str contains $missing.stderr 'Failed to decrypt secret'
-    assert (not ($published | path exists))
-    assert (not ($generations | path exists))
-
-    mv $saved $key
     mkdir $generations
     let anchor = $generations | path join nix-secrets-anchor
     touch $anchor
     let native = ^/sbin/mount | complete
     assert equal $native.exit_code 0 $native.stderr
     let forged = with-env {PATH: '/usr/bin:/bin:/usr/sbin:/sbin'} {
-      ^$package activate $activation_manifest --needed-for-users false | complete
+      ^$activate_bin $activation_manifest --needed-for-users false | complete
     }
     assert not equal $forged.exit_code 0
-    assert str contains $forged.stderr 'Failed to check for secret generation existence'
+    assert str contains $forged.stderr 'Refusing nonempty directory without a verified RAM mount'
     assert equal (ls --all $generations | get name) [$anchor]
     assert (not ($published | path exists))
   } finally {

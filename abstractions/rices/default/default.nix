@@ -14,5 +14,14 @@ mylib.rice {
         right = "█";
       };
     };
+    secrets.names = [
+      "vercel-ai-gateway-api-key"
+      "openrouter-api-key"
+      "opencode-api-key"
+      "mistral-api-key"
+      "zai-api-key"
+      "cohere-api-key"
+      "command-code-api-key"
+    ];
   };
 }

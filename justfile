@@ -51,8 +51,9 @@ check-full:
 [doc('''
   Check nix-secrets against this Mac's launchd, dinit and RAM disks, outside the
   sandbox, with dummy keys and a probe LaunchAgent it removes afterwards. Needs a
-  GUI login session. Run it after changing nix-secrets, its patches, Hjem or the
-  services wiring, after a macOS upgrade, and before first use on a new machine.
+  GUI login session. Run it after changing secrets, its nix-secrets pin or patches,
+  Hjem or the services wiring, after a macOS upgrade, and before first use on a new
+  machine.
 ''')]
 nix-secrets-smoke:
   nu --no-config-file scripts/nix-secrets-smoke.nu

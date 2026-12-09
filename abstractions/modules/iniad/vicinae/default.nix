@@ -126,8 +126,8 @@ in
         build = result: let
           files = vicinaeScripts result;
           names = builtins.attrNames files;
-          idPath = result.options.security.nix-secrets.secrets.value.iniad-id.path;
-          pwPath = result.options.security.nix-secrets.secrets.value.iniad-password.path;
+          idPath = result.options.secrets.paths.value.iniad-id;
+          pwPath = result.options.secrets.paths.value.iniad-password;
           checks = lib.concatStringsSep "\n" (lib.mapAttrsToList (rel: file: ''
               script=${lib.escapeShellArg (toString file.source)}
               test -x "$script"

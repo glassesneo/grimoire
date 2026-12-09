@@ -98,7 +98,7 @@ in {
     files.".config/web-retrieval/backend.json" = {
       exclusive = true;
       generator = lib.generators.toJSON {};
-      value = backend (name: config.security.nix-secrets.secrets.${name}.path);
+      value = backend (name: config.secrets.paths.${name});
     };
   };
 
@@ -108,11 +108,11 @@ in {
     typescriptCheck,
     ...
   }: {
-    keys-come-from-nix-secrets = {
-      protects = "each provider reads the nix-secrets key of its own name, which enabling mcp.web decrypts";
+    keys-come-from-secrets = {
+      protects = "each provider reads the decrypted secret key of its own name, which enabling mcp.web decrypts";
       host.myconfig.ifEnabled.mcp.web.enable = true;
       build = result: let
-        path = name: result.options.security.nix-secrets.secrets.value.${name}.path;
+        path = name: result.options.secrets.paths.value.${name};
         expected = {
           parallel-search = path "parallel-api-key";
           parallel-extract = path "parallel-api-key";

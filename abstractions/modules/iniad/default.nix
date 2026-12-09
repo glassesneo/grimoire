@@ -9,7 +9,7 @@ delib.module ({
   ...
 }: {
   name = "iniad";
-  tests.fixture = ["nix-secrets" "secrets"];
+  tests.fixture = ["secrets"];
   meta.description = "Provide the INIAD Edu-IoT CLI for personal locker, room sensors, and IC card management.";
 
   options = {pkgs, ...}:
@@ -31,7 +31,7 @@ delib.module ({
     type = lib.types.str;
     internal = true;
     readOnly = true;
-    description = "Configured `iniad` executable wired to the user's nix-secrets credentials.";
+    description = "Configured `iniad` executable wired to the user's decrypted credentials.";
   };
 
   hjem.ifEnabled = {
@@ -39,10 +39,10 @@ delib.module ({
     pkgs,
     ...
   }: let
-    inherit (config.security.nix-secrets) secrets;
+    inherit (config.secrets) paths;
     wrapper = pkgs.writeShellScript "iniad" ''
-      : "''${INIAD_ID_FILE:=${lib.escapeShellArg secrets.iniad-id.path}}"
-      : "''${INIAD_PASSWORD_FILE:=${lib.escapeShellArg secrets.iniad-password.path}}"
+      : "''${INIAD_ID_FILE:=${lib.escapeShellArg paths.iniad-id}}"
+      : "''${INIAD_PASSWORD_FILE:=${lib.escapeShellArg paths.iniad-password}}"
       : "''${SSL_CERT_FILE:=${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt}"
       export INIAD_ID_FILE INIAD_PASSWORD_FILE SSL_CERT_FILE
       exec ${lib.getExe cfg.package} "$@"
@@ -76,12 +76,12 @@ delib.module ({
       fails = "iniad.enable = true requires secrets.enable = true";
     };
     cli-and-secret-wiring = {
-      protects = "the CLI passes its spec suite, ships Zsh completions, and reads nix-secrets credential paths by default while honoring caller overrides";
+      protects = "the CLI passes its spec suite, ships Zsh completions, and reads decrypted credential paths by default while honoring caller overrides";
       host.myconfig.ifEnabled.iniad.enable = true;
       build = result: let
         exe = result.options.iniad.executable.value;
         pkg = lib.findFirst (p: lib.getName p == "iniad-configured") (throw "missing iniad-configured in packages") result.options.packages.value;
-        idPath = result.options.security.nix-secrets.secrets.value.iniad-id.path;
+        idPath = result.options.secrets.paths.value.iniad-id;
       in
         pkgs.runCommand "iniad-cli-and-wiring" {} ''
           test -r "${pkg}/share/zsh/site-functions/_iniad"

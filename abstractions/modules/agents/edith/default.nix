@@ -178,6 +178,10 @@ in {
       assertion = !cfg.discord.enable || cfg.discord.allowedUsers != [];
       message = "edith.discord.enable = true requires a non-empty edith.discord.allowedUsers";
     }
+    {
+      assertion = (keyed == [] && !cfg.discord.enable) || myconfig.secrets.enable;
+      message = "edith.enable = true with keyed providers or edith.discord.enable = true requires secrets.enable = true";
+    }
   ];
 
   darwin.ifEnabled = lib.mkIf hasToolUser {
@@ -209,7 +213,7 @@ in {
     pkgs,
     ...
   }: let
-    secret = name: config.security.nix-secrets.secrets.${name}.path;
+    secret = name: config.secrets.paths.${name};
     stateDirectory = "${config.xdg.state.directory}/edith";
     socket = "${stateDirectory}/edith.sock";
     settings = pkgs.writeText "edith.json" (builtins.toJSON {
@@ -256,7 +260,7 @@ in {
     userServices.edith = lib.mkIf cfg.resident.enable {
       command = node pkgs ++ ["${program pkgs myconfig.ai-mop.providerSources}/lib/src/main.ts"];
       environment.EDITH_CONFIG = toString settings;
-      dependsOn = lib.optional (config.userServices ? nix-secrets-activate) "nix-secrets-activate";
+      dependsOn = config.secrets.activationServices;
       restart = "always";
       logFile = "${config.directory}/Library/Logs/edith.log";
     };
@@ -269,6 +273,17 @@ in {
   }: let
     aiMopOf = result: result.options.myconfig.ai-mop.providerSources.value;
   in {
+    requires-secrets = {
+      protects = "enabling EDITH with a keyed provider or Discord while secrets.enable = false fails the constraint";
+      host.myconfig.ifEnabled = {
+        edith = {
+          enable = true;
+          providers = ["openrouter"];
+        };
+        secrets.enable = false;
+      };
+      fails = "edith.enable = true with keyed providers or edith.discord.enable = true requires secrets.enable = true";
+    };
     typescript = {
       protects = "EDITH's core, clients and tests type-check and lint against pi-durable, discord.js core and the Node.js that runs them";
       tsRoots = ["src"];

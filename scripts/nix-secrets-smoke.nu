@@ -5,11 +5,15 @@ use ./run.nu checked
 
 def apply [probe: path, --fails] {
   let services = $probe | path join services | path expand
-  checked ($services | path join bin apply) | ignore
+  if $fails {
+    checked ($services | path join bin apply) | ignore
+  } else {
+    checked ($probe | path join apply bin apply) | ignore
+  }
   let manifest = open ($services | path join services.json)
   let state = if $fails { 'is-failed' } else { 'is-started' }
   for _ in 0..<60 {
-    let status = ^$manifest.dinitctl --socket-path $manifest.socket --quiet $state nix-secrets-activate | complete
+    let status = ^$manifest.dinitctl --socket-path $manifest.socket --quiet $state secrets-activate | complete
     if $status.exit_code == 0 { return }
     sleep 500ms
   }
@@ -17,8 +21,9 @@ def apply [probe: path, --fails] {
 }
 
 def describe [probe: path, home: path] {
-  mkdir ($home | path join .config)
+  mkdir ($home | path join .config nix-secrets)
   ^ln -s ($probe | path join services dinit.d | path expand) ($home | path join .config dinit.d)
+  ^ln -s ($probe | path join probe-activate | path expand) ($home | path join .config nix-secrets activate)
 }
 
 def consumer [secret: path, expected: string] {
@@ -64,7 +69,7 @@ def main [] {
   let home = checked /usr/bin/mktemp -d /tmp/hjem-nix-secrets-XXXXXXXX | path expand
   try {
     let fields = $'homeDirectory = ($home | to json -r); username = ($username | to json -r);'
-    let expr = 'import ./scripts/nix-secrets-smoke.nix { flake = builtins.getFlake (toString ./.); ' + $fields + ' }'
+    let expr = 'import ./scripts/nix-secrets-smoke.nix { flake = builtins.getFlake ("git+file://" + (toString ./.)); ' + $fields + ' }'
     let probe = checked nix build --impure --no-link --print-out-paths --expr $expr
     let secret = open --raw ($probe | path join secret-path)
     mkdir ($home | path join storage)
@@ -96,7 +101,7 @@ def main [] {
     print 'PASS: the dinit service creates RAM disk and consumer reads secret (0400)'
 
     encrypt $probe $home $recipient dummy-second
-    checked ($probe | path join activate) | ignore
+    checked ($home | path join .config nix-secrets activate) | ignore
     consumer $secret dummy-second
     print 'PASS: existing RAM mount is verified and consumer reads updated value'
 
