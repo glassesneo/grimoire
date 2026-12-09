@@ -21,8 +21,21 @@ in {
   };
 
   options = {pkgs, ...}: let
-    # Upstream's own nixpkgs keeps vicinae.cachix substitutes usable.
-    upstream = vicinae.packages.${pkgs.stdenv.hostPlatform.system}.default;
+    # Upstream's own nixpkgs keeps vicinae.cachix substitutes usable for its
+    # dependencies. wrapQtAppsHook walks the whole bundle, wrapping
+    # MediaRemoteAdapter.framework's dylib as an executable and crashing bash 5.3
+    # on its directory symlinks.
+    upstream = vicinae.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs (old:
+      lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
+        dontWrapQtApps = true;
+        preFixup =
+          (old.preFixup or "")
+          + ''
+            for program in "$out/Applications/Vicinae.app/Contents/MacOS"/* "$out/libexec/vicinae"/*; do
+              wrapQtApp "$program"
+            done
+          '';
+      });
     patched =
       if cfg.patches == []
       then upstream
