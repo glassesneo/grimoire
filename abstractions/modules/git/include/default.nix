@@ -18,6 +18,8 @@ delib.module ({myconfig, ...}: {
   # Git skips a missing include silently, so repositories work before the secret
   # is activated.
   hjem.ifEnabled = {config, ...}: {
-    git.settings.includeIf."gitdir:${config.directory}/iniad/".path = config.secrets.paths.iniad-gitconfig;
+    git.includes."gitdir:${config.directory}/iniad/" = config.secrets.paths.iniad-gitconfig;
+    # A domain pattern keeps the address in the secret out of the store.
+    git.signingPrincipals = ["*@iniad.org"];
   };
 })

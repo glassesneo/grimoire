@@ -17,6 +17,16 @@ delib.module ({myconfig, ...}: {
         default = {};
         description = "Settings written to the user's Git configuration file.";
       };
+      includes = lib.mkOption {
+        type = lib.types.attrsOf lib.types.str;
+        default = {};
+        description = "Files included under an `includeIf` condition, written after `settings` so that their values take precedence.";
+      };
+      signingPrincipals = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [];
+        description = "Principal patterns the user's signing key is trusted for when Git verifies SSH signatures.";
+      };
       ignore = lib.mkOption {
         type = lib.types.listOf lib.types.str;
         default = [];
@@ -34,6 +44,15 @@ delib.module ({myconfig, ...}: {
       pkgs.git
       pkgs.git-lfs
     ];
+
+    assertions = [
+      {
+        assertion = !(config.git.settings ? includeIf);
+        message = "git.settings.includeIf is written before the sections it should override; declare it in git.includes";
+      }
+    ];
+
+    git.signingPrincipals = [myconfig.identity.email];
 
     git.ignore = [
       ".agents"
@@ -59,7 +78,7 @@ delib.module ({myconfig, ...}: {
       };
       tag.gpgsign = true;
       gpg.format = "ssh";
-      gpg.ssh.allowedSignersFile = "${pkgs.writeText "allowed-signers" "${myconfig.identity.email} ${myconfig.ssh.keys.signing.publicKey}\n"}";
+      gpg.ssh.allowedSignersFile = "${pkgs.writeText "allowed-signers" "${lib.concatStringsSep "," config.git.signingPrincipals} ${myconfig.ssh.keys.signing.publicKey}\n"}";
       merge.conflictStyle = "zdiff3";
       rerere.enabled = true;
       push.default = "nothing";
@@ -89,8 +108,13 @@ delib.module ({myconfig, ...}: {
 
     xdg.config.files."git/config" = {
       exclusive = true;
-      generator = lib.generators.toGitINI;
-      value = config.git.settings;
+      # Git lets the last value read win, and toGitINI orders sections
+      # alphabetically, so includes go after every section.
+      text =
+        lib.generators.toGitINI config.git.settings
+        + lib.generators.toGitINI {
+          includeIf = lib.mapAttrs (_: path: {inherit path;}) config.git.includes;
+        };
     };
 
     zsh.zabrze.snippets = {
