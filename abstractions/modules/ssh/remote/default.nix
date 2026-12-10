@@ -5,7 +5,6 @@
 }:
 delib.module ({myconfig, ...}: {
   name = "ssh.remote";
-  tests.fixture = ["host" "ssh" "git" "users" "secrets" "zsh"];
   meta.description = "Let the key holder log in to this host, and sign and push to GitHub here with the keys its forwarded agent lends.";
 
   options = with delib; {
@@ -38,6 +37,30 @@ delib.module ({myconfig, ...}: {
     ...
   }: let
     darwin = pkgs.stdenv.hostPlatform.isDarwin;
+    forwardedAgent = pkgs.stdenvNoCC.mkDerivation {
+      pname = "forwarded-agent";
+      version = "0";
+      src = lib.fileset.toSource {
+        root = ./.;
+        fileset = lib.fileset.unions [./forwarded_agent.nu ./forwarded_agent_test.nu ./fake-ssh-add.nu];
+      };
+      doCheck = true;
+      nativeCheckInputs = [pkgs.nushell pkgs.socat pkgs.coreutils];
+      buildPhase = "true";
+      checkPhase = ''
+        runHook preCheck
+        export FAKE_SSH_ADD=$PWD/fake-ssh-add
+        printf '#!/bin/sh\nexec nu --no-config-file %s "$@"\n' "$PWD/fake-ssh-add.nu" > "$FAKE_SSH_ADD"
+        chmod +x "$FAKE_SSH_ADD"
+        nu --no-config-file forwarded_agent_test.nu forwarded_agent.nu
+        runHook postCheck
+      '';
+      installPhase = ''
+        runHook preInstall
+        cp forwarded_agent.nu "$out"
+        runHook postInstall
+      '';
+    };
     tool = name:
       if darwin
       then "/usr/bin/${name}"
@@ -60,7 +83,7 @@ delib.module ({myconfig, ...}: {
           index=$((index + 1))
         done
         export WFA_ARGC=$index
-        exec ${pkgs.nushell}/bin/nu --no-config-file ${./forwarded_agent.nu} ${mode}
+        exec ${pkgs.nushell}/bin/nu --no-config-file ${forwardedAgent} ${mode}
       '';
     withAgent = entry "with-forwarded-agent" "exec" null;
     keygen = entry "forwarded-ssh-keygen" "ssh-keygen" {
@@ -100,20 +123,6 @@ delib.module ({myconfig, ...}: {
         "https://github.com/".insteadOf = "git@github.com:";
         "git@github.com:".pushInsteadOf = ["https://github.com/" "git@github.com:"];
       };
-    };
-  };
-
-  tests.cases = {pkgs, ...}: {
-    agent-selection = {
-      protects = "forwarded_agent.nu uses only a live agent holding the signing key and no foreign key, requires the unlocked GitHub key to push, and leaves other ssh and ssh-keygen calls alone with their arguments intact";
-      build = _:
-        pkgs.runCommand "forwarded-agent-test" {nativeBuildInputs = [pkgs.nushell pkgs.socat pkgs.coreutils];} ''
-          export FAKE_SSH_ADD=$PWD/fake-ssh-add
-          printf '#!/bin/sh\nexec nu --no-config-file %s "$@"\n' ${./fake-ssh-add.nu} > "$FAKE_SSH_ADD"
-          chmod +x "$FAKE_SSH_ADD"
-          nu --no-config-file ${./forwarded_agent_test.nu} ${./forwarded_agent.nu}
-          touch $out
-        '';
     };
   };
 })

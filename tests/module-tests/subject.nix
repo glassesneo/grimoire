@@ -42,7 +42,6 @@ delib.module {
       };
       excluded = {
         platforms = [];
-        tsRoots = ["." "sub/./nested"];
         build = _: throw "excluded builder forced";
         expr = throw "excluded expression forced";
       };

@@ -54,9 +54,6 @@
   infoFor = configuration:
     configuration.config.moduleTestInfo {
       inherit pkgs system home;
-      root = ../..;
-      oxlintConfig = ../../.oxlintrc.json;
-      typescriptCheck = _: throw "module-tests fixtures do not type-check TypeScript";
     };
   checksFor = configuration: compose:
     import ../../lib/module-tests.nix {inherit lib;} {
@@ -69,7 +66,7 @@
   graphModule = name: uses: platforms: {delib, ...}:
     delib.module {
       inherit name;
-      meta.description = "Exercise conservative dependency closure.";
+      meta.description = "Exercise module test discovery.";
       tests.cases = _: {
         edge = {
           protects = "fixture";
@@ -80,13 +77,10 @@
       };
     };
   graphConfiguration = compose [
-    (graphModule "a" ["a" "b" "b"] [system])
-    (graphModule "b" ["c"] [system])
-    (graphModule "c" ["a"] [system])
-    (graphModule "branch" ["c"] [])
-    (graphModule "leaf" ["branch"] [system])
+    (graphModule "a" ["b"] [system])
+    (graphModule "b" [] [system])
+    (graphModule "branch" ["b"] [])
   ];
-  graph = infoFor graphConfiguration;
   graphChecks = checksFor graphConfiguration (_: throw "fixture generated during graph discovery");
   unknownGraph = infoFor (compose [(graphModule "unknown" ["absent"] [system])]);
   unknownField = infoFor (compose [(failing "unknown-field" "{expr = _: 1; expected = 1; expectd = 1;}")]);
@@ -110,7 +104,6 @@
     ./fixture/requirer.nix
     ./fixture/case-user.nix
   ];
-  fixtures = infoFor fixtureConfiguration;
   fixtureChecks = checksFor fixtureConfiguration compose;
   unknownFixture = infoFor (compose [
     ({delib, ...}:
@@ -120,24 +113,7 @@
         meta.description = "Name a fixture module that does not exist.";
       })
   ]);
-  coverage = (infoFor configuration).subject.tsRoots;
   lazyChecks = checksFor configuration (_: throw "fixture generated while discovering names");
-  coverageRoots = path:
-    (infoFor (compose [
-      ({delib, ...}:
-        delib.module {
-          name = "coverage";
-          meta.description = "Exercise invalid coverage roots.";
-          tests.cases = _: {
-            case = {
-              protects = "fixture";
-              tsRoots = [path];
-              platforms = [];
-              build = _: throw "excluded";
-            };
-          };
-        })
-    ])).coverage.tsRoots;
   failingConfiguration = compose [
     (builtins.toFile "failing-build.nix" ''
       {delib, ...}: delib.module {
@@ -161,19 +137,14 @@ in {
       expr = graphChecks ? module-branch;
       expected = false;
     };
-    affected-checks-close-over-uses = {
-      protects = "a change to a module selects every module that uses it, through cycles, duplicates and modules without an applicable case";
-      expr = graph.c.affectedChecks;
-      expected = ["module-a" "module-b" "module-c" "module-leaf"];
-    };
     unknown-use-fails = {
       protects = "a case that uses a module that does not exist fails discovery";
-      expr = unknownGraph.unknown.affectedChecks;
+      expr = unknownGraph.unknown.applicableCases;
       fails = true;
     };
     unknown-fixture-module-fails = {
       protects = "a module that names a fixture module that does not exist fails discovery";
-      expr = unknownFixture.unknown-fixture.affectedChecks;
+      expr = unknownFixture.unknown-fixture.applicableCases;
       fails = true;
     };
     fixture-holds-transitive-modules = {
@@ -186,11 +157,6 @@ in {
         requirer = true;
         case-user = true;
       };
-    };
-    change-selects-transitive-fixture-users = {
-      protects = "a change to a module selects the modules whose fixtures load it, transitively";
-      expr = fixtures.dependency.affectedChecks;
-      expected = ["module-case-user" "module-requirer" "module-subject"];
     };
     unknown-case-field-fails = {
       protects = "a case with an unknown field is a declaration error rejected when the cases are discovered";
@@ -206,21 +172,6 @@ in {
       protects = "module check names are discovered from declarations alone, without generating any fixture";
       expr = builtins.attrNames lazyChecks;
       expected = builtins.attrNames checks;
-    };
-    coverage-roots-normalized = {
-      protects = "a case's coverage roots are normalized to repository-relative paths";
-      expr = coverage;
-      expected = ["tests/module-tests" "tests/module-tests/sub/nested"];
-    };
-    coverage-root-outside-repository-fails = {
-      protects = "a coverage root that leaves the module's directory is rejected";
-      expr = coverageRoots "../outside";
-      fails = true;
-    };
-    absolute-coverage-root-fails = {
-      protects = "an absolute coverage root is rejected";
-      expr = coverageRoots "/absolute";
-      fails = true;
     };
     failing-builder-aggregate-evaluates = {
       protects = "a module whose builder fails still yields an aggregate check that evaluates, so the failure surfaces when it is built";

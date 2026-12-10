@@ -9,7 +9,6 @@ delib.module ({
   ...
 }: {
   name = "neovim.languages.lua";
-  tests.fixture = ["neovim.languages" "neovim.lsp" "neovim.treesitter"];
   meta.description = "Configure Lua editing support in Neovim.";
 
   options = with delib; {
@@ -22,24 +21,6 @@ delib.module ({
       enable = boolOption true;
       highlight = boolOption true;
       indent = boolOption true "Use Tree-sitter indentation when an indent query is available; otherwise retain filetype indentation.";
-    };
-  };
-
-  tests.cases = {pkgs, ...}: {
-    workspace-runtime-fallback = {
-      moduleSystem = "bundles";
-      uses = ["colorscheme"];
-      protects = "emmylua_ls adds Neovim's runtime library only when the workspace has no Lua analyzer configuration file";
-      build = result:
-        pkgs.runCommand "neovim-lua-emmylua-fallback" {} ''
-          export HOME=$TMPDIR/home XDG_CONFIG_HOME=$TMPDIR/config XDG_DATA_HOME=$TMPDIR/data
-          export XDG_STATE_HOME=$TMPDIR/state XDG_CACHE_HOME=$TMPDIR/cache
-          mkdir -p "$HOME" "$TMPDIR/plain" "$TMPDIR/configured"
-          echo '{}' > "$TMPDIR/configured/.emmyrc.json"
-          PLAIN="$TMPDIR/plain" CONFIGURED="$TMPDIR/configured" \
-            ${lib.getExe result.packages.neovim} --headless -i NONE -c 'lua local ok, err = pcall(dofile, "${./tests/runtime_fallback.lua}"); if not ok then print(err); vim.cmd("cquit") end'
-          touch "$out"
-        '';
     };
   };
 

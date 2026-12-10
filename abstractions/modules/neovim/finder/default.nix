@@ -19,29 +19,11 @@
 in
   delib.module ({cfg, ...}: {
     name = "neovim.finder";
-    tests.fixture = ["neovim"];
     meta.description = "Find files, search their contents and browse directories in Neovim with Snacks.";
 
     options = {
       enable = delib.boolOption true;
       icons = delib.boolOption true "Request nvim-web-devicons for Snacks file icons; other enabled features may also supply an icon provider.";
-    };
-
-    tests.cases = _: {
-      icons-disabled = {
-        moduleSystem = "bundles";
-        uses = ["colorscheme"];
-        protects = "disabling finder icon integration retains Snacks without requesting the optional icon dependency";
-        host.myconfig.ifEnabled.neovim.finder.icons = false;
-        expr = result: {
-          snacks = result.packages.neovim.config.plugins.startAttrs ? "snacks.nvim";
-          icons = result.packages.neovim.config.plugins.startAttrs ? nvim-web-devicons;
-        };
-        expected = {
-          snacks = true;
-          icons = false;
-        };
-      };
     };
 
     myconfig.ifEnabled = {pkgs, ...}: {

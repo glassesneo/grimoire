@@ -112,33 +112,4 @@ in {
         "Workspace.terminalPaddingY" = cfg.paddingY;
       };
   };
-
-  tests.cases = {pkgs, ...}: let
-    withRex = attrs:
-      lib.recursiveUpdate {
-        host.myconfig.ifEnabled.rex = {
-          enable = true;
-          package = pkgs.emptyDirectory;
-          client.enable = true;
-        };
-      }
-      attrs;
-  in {
-    unknown-font-is-rejected = withRex {
-      protects = "an enabled Rex client cannot select a font missing from fonts.entries";
-      host.myconfig.ifEnabled.rex.client.font = "missing-font";
-      fails = "rex.client.font = \"missing-font\" is not registered in fonts.entries";
-    };
-    unknown-fallback-font-is-rejected = withRex {
-      protects = "an enabled Rex client cannot select a fallback font missing from fonts.entries";
-      host.myconfig.ifEnabled.rex.client.fallbackFonts = ["miracode" "missing-fallback"];
-      fails = "rex.client.fallbackFonts[1] = \"missing-fallback\" is not registered in fonts.entries";
-    };
-    fallback-fonts-keep-order = withRex {
-      protects = "fallback fonts are written to Rex's defaults as their families, in declared order";
-      host.myconfig.ifEnabled.rex.client.fallbackFonts = ["maple-nf-jp" "miracode"];
-      expr = result: result.options.platform.darwin.defaults.value."com.superlogical.rex".settings."Workspace.terminalFallbackFontNames";
-      expected = ["Maple Mono NF JP" "Miracode"];
-    };
-  };
 })

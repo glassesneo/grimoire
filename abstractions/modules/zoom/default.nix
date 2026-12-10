@@ -9,6 +9,9 @@
     pkgs.runCommandCC "zoom-pip-size" {} ''
       mkdir -p "$out/bin"
       $CC -fobjc-arc -framework AppKit -o "$out/bin/zoom-pip-size" ${./pip-size.m}
+      status=0
+      "$out/bin/zoom-pip-size" 0 1 2>/dev/null || status=$?
+      test "$status" -eq 2
     '';
 in
   delib.module ({myconfig, ...}: {
@@ -38,21 +41,5 @@ in
           ${asUser "/usr/bin/killall AXVisualSupportAgent"} >/dev/null 2>&1 || true
         fi
       '';
-    };
-
-    tests.fixture = ["defaults"];
-
-    tests.cases = {pkgs, ...}: {
-      pip-size = {
-        protects = "zoom-pip-size compiles and rejects an invalid size before touching Zoom";
-        platforms = lib.platforms.darwin;
-        build = _:
-          pkgs.runCommand "zoom-pip-size-usage" {} ''
-            status=0
-            ${pipSize pkgs}/bin/zoom-pip-size 0 1 2>/dev/null || status=$?
-            test "$status" -eq 2
-            touch "$out"
-          '';
-      };
     };
   })

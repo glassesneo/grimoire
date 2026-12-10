@@ -1,52 +1,38 @@
 {
   delib,
+  inputs,
   lib,
+  mylib,
   ...
 }:
-delib.module {
+delib.module ({myconfig, ...}: let
+  checkedSrc = pkgs: let
+    nodeModules = mylib.typescript.nodeModules {
+      bun2nix = inputs.bun2nix.packages.${pkgs.stdenv.hostPlatform.system}.default;
+      name = "pi-sdk";
+      types = myconfig.pi.sdkTypes;
+    };
+    pi = lib.getExe myconfig.agents.packages.pi;
+  in
+    mylib.typescript.checkedSource {
+      inherit pkgs nodeModules;
+      name = "pi-input";
+      src = ./src;
+      checkCommand = ''
+        export HOME=$TMPDIR/home PI_CODING_AGENT_DIR=$TMPDIR/agent PI_OFFLINE=1 PI_TELEMETRY=0
+        mkdir -p "$HOME" "$PI_CODING_AGENT_DIR"
+        ${pi} --offline --no-session --no-skills --no-context-files --no-prompt-templates --no-themes -e src/policy.test.ts --help > contracts.log 2>&1
+        cat contracts.log
+        grep -q '^pi-input behavior contracts passed$' contracts.log
+      '';
+    };
+in {
   name = "pi.input";
-  tests.fixture = ["pi"];
   meta.description = "Provide Pi's command palette and stop confirmation.";
 
   options.enable = delib.boolOption true;
 
-  myconfig.ifEnabled.pi.extensions = ["${./src}/index.ts"];
-
-  tests.cases = {
-    pkgs,
-    typescriptCheck,
-    ...
-  }: let
-    pi = result: lib.getExe result.options.myconfig.agents.packages.value.pi;
-  in {
-    typescript = {
-      protects = "the input extension type-checks and lints against the SDK of the Pi that loads it";
-      tsRoots = ["src"];
-      build = result:
-        typescriptCheck {
-          name = "pi-input";
-          src = ./src;
-          types = result.options.myconfig.pi.sdkTypes.value;
-        };
-    };
-    disabled-parent-contributes-nothing = {
-      protects = "the input extension contributes no Pi settings while Pi is disabled";
-      host.myconfig.ifEnabled.pi.enable = false;
-      expr = result: result.manifest.files;
-      expected = [];
-    };
-    extension-loads = {
-      protects = "the input extension keeps each behavior its src tests name, loaded in Pi";
-      tsRoots = ["src"];
-      build = result:
-        pkgs.runCommand "pi-input" {} ''
-          export HOME=$TMPDIR/home PI_CODING_AGENT_DIR=$TMPDIR/agent PI_OFFLINE=1 PI_TELEMETRY=0
-          mkdir -p "$HOME" "$PI_CODING_AGENT_DIR"
-          ${pi result} --offline --no-session --no-skills --no-context-files --no-prompt-templates --no-themes -e ${./src}/policy.test.ts --help > contracts.log 2>&1
-          cat contracts.log
-          grep -q '^pi-input behavior contracts passed$' contracts.log
-          touch "$out"
-        '';
-    };
+  myconfig.ifEnabled = {pkgs, ...}: {
+    pi.extensions = ["${checkedSrc pkgs}/index.ts"];
   };
-}
+})

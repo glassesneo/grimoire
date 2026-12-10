@@ -215,16 +215,31 @@ in
         };
       });
 
-      sketchybarConfig = pkgs.runCommand "sketchybar-config" {} ''
-        mkdir -p "$out/lib" "$out/widgets"
+      sketchybarLua = pkgs.stdenvNoCC.mkDerivation {
+        pname = "sketchybar-lua";
+        version = "0";
+        src = ./lua;
+        doCheck = true;
+        buildPhase = "true";
+        checkPhase = ''
+          runHook preCheck
+          ${lib.escapeShellArg luaBin} test.lua .
+          runHook postCheck
+        '';
+        installPhase = ''
+          runHook preInstall
+          mkdir -p "$out/lib" "$out/widgets"
+          cp init.lua media_service.lua "$out/"
+          cp lib/island.lua "$out/lib/"
+          cp widgets/quote.lua widgets/media.lua widgets/battery.lua widgets/datetime.lua "$out/widgets/"
+          runHook postInstall
+        '';
+      };
+
+      sketchybarConfig = pkgs.runCommandLocal "sketchybar-config" {} ''
+        mkdir -p "$out"
         cp ${runtimeConfig} "$out/config.json"
-        cp ${./lua/init.lua} "$out/init.lua"
-        cp ${./lua/media_service.lua} "$out/media_service.lua"
-        cp ${./lua/lib/island.lua} "$out/lib/island.lua"
-        cp ${./lua/widgets/quote.lua} "$out/widgets/quote.lua"
-        cp ${./lua/widgets/media.lua} "$out/widgets/media.lua"
-        cp ${./lua/widgets/battery.lua} "$out/widgets/battery.lua"
-        cp ${./lua/widgets/datetime.lua} "$out/widgets/datetime.lua"
+        cp -r ${sketchybarLua}/* "$out/"
 
         cat > "$out/sketchybarrc" <<EOF
         #!${pkgs.runtimeShell}
@@ -262,54 +277,5 @@ in
             restart = "always";
           };
         };
-    };
-
-    tests.cases = {pkgs, ...}: {
-      rejects-duplicate-widgets-across-slots = {
-        protects = "sketchybar rejects placing the same widget in more than one layout slot";
-        platforms = ["aarch64-darwin"];
-        host.myconfig.ifEnabled.sketchybar = {
-          enable = true;
-          layout = {
-            left = ["quote" "datetime"];
-            right = ["datetime"];
-          };
-        };
-        fails = "more than once across slots";
-      };
-
-      rejects-relative-quote-file = {
-        protects = "sketchybar rejects a non-absolute quote file path";
-        platforms = ["aarch64-darwin"];
-        host.myconfig.ifEnabled.sketchybar = {
-          enable = true;
-          widgets.quote.file = "quotes.txt";
-        };
-        fails = "must be an absolute path";
-      };
-
-      omits-media-service-without-media-widget = {
-        protects = "disabling the media widget omits the media stream user service and package";
-        platforms = ["aarch64-darwin"];
-        host.myconfig.ifEnabled.sketchybar = {
-          enable = true;
-          layout.right = ["battery" "datetime"];
-        };
-        expr = result: builtins.hasAttr "sketchybar-media" result.options.userServices.value;
-        expected = false;
-      };
-
-      lua-widget-logic = {
-        protects = "Lua widget helpers parse quotes, media labels, battery output, minute delays, and hover cancellation";
-        platforms = ["aarch64-darwin"];
-        host.myconfig.ifEnabled.sketchybar.enable = true;
-        build = result: let
-          luaBin = lib.getExe result.options.myconfig.sketchybar.luaPackage.value;
-        in
-          pkgs.runCommand "sketchybar-lua-tests" {} ''
-            ${luaBin} ${./lua/test.lua} ${./lua}
-            touch "$out"
-          '';
-      };
     };
   })

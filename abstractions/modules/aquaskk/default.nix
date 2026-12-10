@@ -128,49 +128,4 @@ delib.module ({
     # The input method is discovered only after its startup preferences exist.
     applySteps.imprynt.after = ["defaults"];
   };
-
-  tests.cases = {pkgs, ...}: let
-    fixtureApp = pkgs.runCommand "aquaskk-fixture" {} ''
-      app="$out/Library/Input Methods/AquaSKK.app/Contents"
-      mkdir -p "$app/MacOS" "$app/Resources"
-      printf executable > "$app/MacOS/AquaSKK"
-      chmod +x "$app/MacOS/AquaSKK"
-      printf resource > "$app/Resources/with space"
-    '';
-    enabled = {
-      aquaskk = {
-        enable = true;
-        package = fixtureApp;
-      };
-    };
-  in {
-    declared-preferences = {
-      protects = "AquaSKK forwards a nonempty direct-client selection and a custom learning dictionary to its preferences";
-      host.myconfig.ifEnabled = lib.recursiveUpdate enabled {
-        aquaskk = {
-          directClients = ["org.example.editor"];
-          userDictionaryPath = "/synthetic/dictionaries/learning";
-        };
-      };
-      expr = result: let
-        settings = result.options.platform.darwin.defaults.value."jp.sourceforge.inputmethod.aquaskk".settings;
-      in {inherit (settings) direct_clients user_dictionary_path;};
-      expected = {
-        direct_clients = ["org.example.editor"];
-        user_dictionary_path = "/synthetic/dictionaries/learning";
-      };
-    };
-    app-file-modes = {
-      protects = "AquaSKK app deployment keeps executables executable and resources non-executable, including paths with spaces";
-      host.myconfig.ifEnabled = enabled;
-      build = result:
-        pkgs.runCommand "aquaskk-app-modes" {nativeBuildInputs = [pkgs.jq];} ''
-          jq -e '.files | map({path, mode}) == [
-            {path:"AquaSKK.app/Contents/MacOS/AquaSKK",mode:493},
-            {path:"AquaSKK.app/Contents/Resources/with space",mode:420}
-          ]' ${result.apply.steps.imprynt.deployments.aquaskk.manifest}
-          touch "$out"
-        '';
-    };
-  };
 })

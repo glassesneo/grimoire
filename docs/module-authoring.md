@@ -24,9 +24,10 @@ A module's options are a contract between whoever writes declarations and the mo
 |---|---|---|
 | Option type | a single value | whoever writes the declaration |
 | Constraint | a precondition that types cannot express | whoever writes the declarations |
-| Test | the postcondition: what declarations meeting the preconditions produce | the module's author |
+| Package `checkPhase` / `doInstallCheck` | minimal build-time verification (type-check, lint, unit/contract tests) of code this repository writes or patches | whoever builds or updates the artifact |
+| Module test (`tests.cases`) | non-happy-path evaluation invariants of shared capability modules that published hosts do not exercise | the module's author |
 
-A condition a type can express is not a constraint. A condition that no declaration can break, only a defect in the module, is a test rather than a constraint.
+A condition a type can express is not a constraint. A condition that no declaration can break, only a defect in the module, is verified in `checkPhase` or a test rather than a constraint.
 
 ### Constraints
 
@@ -36,10 +37,18 @@ A message names the precondition that was broken in the terms of whoever wrote t
 
 A precondition whose condition reads `myconfig` values is a constraint, declared in `constraints.always` or `constraints.ifEnabled`. A precondition about the values of one module system is an assertion in that system's section.
 
+### Package `checkPhase`
+
+When a module packages code this repository writes or patches—TypeScript, Crystal, Lua, Objective-C tools, Nushell reconcilers/helpers, or patched binaries—place its type-check, lint, and unit/contract tests in that derivation's `checkPhase` or `doInstallCheck`, not in `tests.cases`. For TypeScript sources, build a shared `node_modules` derivation with `mylib.typescript.nodeModules` and check the source tree with `mylib.typescript.checkedSource` so editing source files does not reinstall `node_modules`. Keep `checkPhase` minimal so a broken artifact fails its own Nix build before activation without slowing unrelated checks.
+
 ### Tests
 
-A module's case follows [the validation boundary](architecture.md#validation-boundary). A module output that the published configurations produce has no case, however the module computes it, and neither has the way a trusted program interprets it. For example, the rc's content is visible in the published configuration, and that Zsh uses the emacs keymap after the rc runs `bindkey -e` is Zsh's behavior. A case whose `protects` can name only upstream behavior or a published result is not written.
+Module `tests.cases` follow [the validation boundary](architecture.md#validation-boundary) and are limited to shared capability modules whose non-happy-path evaluation invariants (such as conflicting definers, lowering rejections, or cross-platform guards) are not exercised by published hosts. Do not write `tests.cases` for:
 
-A case is written from the contract, not from the defect that revealed it. When a defect appears, identify the statement of the contract it violates, and write that statement first if none exists. Choose inputs across the range the statement governs, not only the reported input, and only inputs on which an implementation violating the statement would fail. Observe only behavior that a user or another component relies on, such as evaluated values, failures, published names, and the effects of a run, never priorities, wrapper shapes, internal names, internal file layout, command sequences, or message wording that nothing consumes, so that any implementation satisfying the contract passes. Name a case after the statement it shows, such as `host-list-replaces-rice`, not after the defect.
+- individual application modules, thin shell wrappers, or configuration outputs visible in published hosts;
+- launching editors or external CLIs (such as headless Neovim or CLI wrappers) in build derivations;
+- upstream program or compiler behavior, or simple `enable` comparison constraints already covered by the constraints and module-dependencies mechanism tests.
 
-A module's cases cover both parts of its contract: what declarations meeting the preconditions produce, and that a constraint rejects what breaks it where its condition distinguishes many inputs, such as unsafe plist values or path names, rather than comparing declared values directly. That constraints reach every module system is tested once with the mechanism. A module that only some cases read enters through those cases' `uses` rather than `tests.fixture`. Build cases stay with their owning feature rather than reading published packages to bypass the fixture.
+Prefer pure-evaluation cases (`expected` / `fails`) over `build` derivations. Group related rejection inputs into one case or test pure predicate functions directly rather than spawning a separate `genSystem` evaluation per input string.
+
+A case is written from the contract, not from the defect that revealed it. Observe only behavior that a user or another component relies on, such as evaluated values and failures, never priorities, internal names, or incidental wording. Name a case after the statement it shows, such as `host-list-replaces-rice`, not after the defect. A module that only some cases read enters through those cases' `uses` rather than `tests.fixture`.

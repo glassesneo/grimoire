@@ -15,7 +15,7 @@
 in {
   protects = "every Bun manifest with Nix-pinned versions matches those versions in package.json and bun.nix, and every committed bun.nix is what `just bun` writes from the bun.lock beside it";
   check =
-    pkgs.runCommand "bun-lock-current" {
+    pkgs.runCommandLocal "bun-lock-current" {
       nativeBuildInputs = [inputs.bun2nix.packages.${system}.default];
     } ''
       ${lib.optionalString (pinErrors != []) ''

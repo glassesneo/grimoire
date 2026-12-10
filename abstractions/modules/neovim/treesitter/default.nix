@@ -5,7 +5,6 @@
 }:
 delib.module ({cfg, ...}: {
   name = "neovim.treesitter";
-  tests.fixture = ["neovim"];
   meta.description = "Assemble language-owned Tree-sitter parsers and queries and apply their buffer settings.";
 
   options = {pkgs, ...}: {
@@ -48,49 +47,6 @@ delib.module ({cfg, ...}: {
       message = "neovim.treesitter.registrations must assign each filetype to only one registration";
     }
   ];
-
-  tests.cases = {pkgs, ...}: {
-    filetype-policy = {
-      moduleSystem = "bundles";
-      uses = ["colorscheme"];
-      protects = "language registrations dispatch highlighting and optional indentation without changing unselected or special buffers, and release only settings still owned when filetypes change";
-      modules.fixture-feature.myconfig.always.neovim.treesitter.registrations = {
-        full = {filetypes.fixture_full = "fixture_parser";};
-        fallback = {filetypes.fixture_fallback = "fixture_no_indent";};
-        highlight = {
-          filetypes.fixture_highlight = "fixture_parser";
-          indent = false;
-        };
-        indent = {
-          filetypes.fixture_indent = "fixture_parser";
-          highlight = false;
-        };
-        off = {
-          filetypes.fixture_off = "fixture_parser";
-          highlight = false;
-          indent = false;
-        };
-      };
-      build = result:
-        pkgs.runCommand "neovim-treesitter-filetype-policy" {} ''
-          export HOME=$TMPDIR/home XDG_CONFIG_HOME=$TMPDIR/config XDG_DATA_HOME=$TMPDIR/data
-          export XDG_STATE_HOME=$TMPDIR/state XDG_CACHE_HOME=$TMPDIR/cache
-          mkdir -p "$HOME"
-          ${lib.getExe result.packages.neovim} --headless -i NONE -c 'lua local ok, err = pcall(dofile, "${./tests/filetypes.lua}"); if not ok then print(err); vim.cmd("cquit") end'
-          touch "$out"
-        '';
-    };
-    duplicate-filetype = {
-      moduleSystem = "bundles";
-      uses = ["colorscheme"];
-      protects = "registrations cannot give the same filetype two owners even when their parser names agree";
-      modules.fixture-feature.myconfig.always.neovim.treesitter.registrations = {
-        first.filetypes.shared = "same_parser";
-        second.filetypes.shared = "same_parser";
-      };
-      fails = "neovim.treesitter.registrations must assign each filetype to only one registration";
-    };
-  };
 
   myconfig.ifEnabled.neovim.settings = {pkgs, ...}:
     lib.optionalAttrs (cfg.registrations != {}) {

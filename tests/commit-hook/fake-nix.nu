@@ -50,39 +50,24 @@ def --wrapped main [...args: string] {
     $"($env.PWD)\n" | save --append $env.SNAPSHOTS
     if ('push-marker' | path exists) { push $args; return }
     match $command {
-      fmt => {
-        "formatted\n" | save --force sample.nix
-        "created by hook\n" | save --force hook-new.txt
-        rm --force obsolete.txt
+      treefmt => {
+        let rest = $args | skip 1
+        assert equal ($rest | take 3) ['--no-cache' '--on-unmatched=debug' '--']
+        let targets = $rest | skip 3
+        if ($env.FMT_TARGETS? | is-not-empty) {
+          ($targets | to json --raw) + "\n" | save --append $env.FMT_TARGETS
+        }
+        assert equal (open --raw other.txt) $env.EXPECT_OTHER
+        assert (not ('later.txt' | path exists))
+        assert (not ('ignored' | path exists))
+        if 'sample.nix' in $targets {
+          "formatted\n" | save --force sample.nix
+          "created by hook\n" | save --force hook-new.txt
+          rm --force obsolete.txt
+        }
         if ($env.FAIL_FMT? | is-not-empty) { exit 1 }
       }
-      eval => {
-        assert equal (open --raw sample.nix) "formatted\n"
-        if '--raw' in $args { print 'test-system' } else {
-          let pin_selective = $env.PIN_SELECTIVE? | is-not-empty
-          let selective = ($env.SELECTIVE? | is-not-empty) or $pin_selective
-          let roots = if $selective {
-            [sample.nix obsolete.txt user-change.txt hook-new.txt] | each {|path|
-              {name: $path, directory: $path, affectedChecks: (if $path == 'hook-new.txt' and (not $pin_selective) { ['selected.case'] } else { [] })}
-            }
-          } else { [] }
-          let pin_checks = if $pin_selective { {owned: ['selected.case']} } else { {} }
-          let names = if ($env.ZERO_CHECKS? | is-not-empty) { [] } else if $selective { ['selected.case' unselected] } else if ($env.MANY_CHECKS? | is-not-empty) { ['selected.case' second third] } else { ['selected.case'] }
-          {moduleRoots: $roots, directoryChecks: [], hostChecks: [], pinChecks: $pin_checks, checkNames: ($names ++ [formatting])} | to json | print
-        }
-      }
-      fast-build => {
-        fast-build $args {|name|
-          mkdir $env.CHECK_BUILDS
-          touch ($env.CHECK_BUILDS | path join $name)
-          assert equal (open --raw sample.nix) "formatted\n"
-          assert equal (open --raw other.txt) $env.EXPECT_OTHER
-          assert (not ('later.txt' | path exists))
-          assert (not ('ignored' | path exists))
-          ($env.FAIL_CHECK? | is-empty) and ($env.FAIL_ONLY? != $name)
-        }
-      }
-      _ => { error make {msg: $"Unexpected Nix command: ($command)"} }
+      _ => { error make {msg: $"Unexpected command in commit hook: ($command)"} }
     }
   }
 }

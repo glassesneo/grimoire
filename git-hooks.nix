@@ -3,6 +3,7 @@
 {
   pkgs,
   git-hooks,
+  formatter,
   system,
   src,
 }: let
@@ -14,7 +15,7 @@
   };
   runner = pkgs.writeShellApplication {
     name = "repository-hook";
-    runtimeInputs = [pkgs.git pkgs.nix pkgs.nix-fast-build pkgs.nushell];
+    runtimeInputs = [pkgs.git formatter pkgs.nushell];
     text = ''
       exec nu --no-config-file ${scripts}/commit.nu
     '';

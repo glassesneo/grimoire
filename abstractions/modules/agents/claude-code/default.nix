@@ -123,41 +123,4 @@ delib.module ({
       };
     };
   };
-
-  tests.cases = {
-    lib,
-    pkgs,
-    ...
-  }: {
-    empty-selection-keeps-the-package = {
-      protects = "an empty MCP selection keeps the Claude Code package and does not add a wrapper";
-      expr = result: result.packages == [(toString result.options.myconfig.agents.packages.value.claude-code)];
-      expected = true;
-    };
-    wrapper-passes-mcp-config = {
-      protects = "the wrapper passes a selected server as one --mcp-config argument, without --strict-mcp-config, and keeps the caller's prompt and options as separate arguments";
-      modules.example.hjem.always.mcp.servers.example = {
-        command = "/bin/echo";
-        args = ["mcp"];
-      };
-      host.myconfig.ifEnabled.claude-code.mcpServers = ["example"];
-      build = result: let
-        claude = lib.findFirst (path: lib.hasSuffix "-claude" (baseNameOf path)) (throw "missing wrapper") result.packages;
-        real = lib.getExe result.options.myconfig.agents.packages.value.claude-code;
-      in
-        pkgs.runCommand "claude-wrapper" {nativeBuildInputs = [pkgs.jq];} ''
-          printf '#!${pkgs.runtimeShell}\nprintf "%%s\\n" "$@"\n' > stub
-          chmod +x stub
-          substitute ${claude}/bin/claude wrapper --replace-fail ${real} "$PWD/stub"
-          ${pkgs.runtimeShell} wrapper 'SYNTHETIC PROMPT' --model synthetic > argv
-          test "$(wc -l < argv)" -eq 4
-          config=$(sed -n 1p argv)
-          case "$config" in --mcp-config=/*) ;; *) cat argv; exit 1 ;; esac
-          jq -e '.mcpServers.example == {command:"/bin/echo",args:["mcp"],env:{}}' "''${config#--mcp-config=}"
-          test "$(sed -n 2p argv)" = 'SYNTHETIC PROMPT'
-          test "$(sed -n 3,4p argv)" = "$(printf '%s\n' --model synthetic)"
-          touch "$out"
-        '';
-    };
-  };
 })

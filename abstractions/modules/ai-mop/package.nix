@@ -1,8 +1,24 @@
 {
   pkgs,
   lib,
+  mylib,
+  bun2nix,
   pi,
+  sdkTypes,
 }: let
+  nodeModules = mylib.typescript.nodeModules {
+    inherit bun2nix;
+    name = "pi-sdk";
+    types = sdkTypes;
+  };
+  checkedSrc = mylib.typescript.checkedSource {
+    inherit pkgs nodeModules;
+    name = "ai-mop";
+    src = ./src;
+    checkCommand = ''
+      node --experimental-strip-types src/diagnostics.test.ts
+    '';
+  };
   settings = pkgs.writeText "ai-mop-settings.json" (builtins.toJSON {
     defaultProvider = "ai-mop-responses";
     defaultModel = "gpt-6-astra";
@@ -32,7 +48,7 @@ in
     ${lib.getExe pi} \
       --no-approve --no-context-files --no-extensions --no-mcp \
       --no-skills --no-prompt-templates --no-themes \
-      --extension ${./src}/extension.ts \
+      --extension ${checkedSrc}/extension.ts \
       --system-prompt 'You are an assistant for trying language models. Answer the user directly. Use the available tools when requested or useful.' \
       "$@"
   ''

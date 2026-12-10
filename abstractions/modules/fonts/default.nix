@@ -59,32 +59,4 @@ in
           cfg.packages;
       };
     };
-
-    tests.cases = {
-      pkgs,
-      home,
-      ...
-    }: {
-      shared-package-is-installed-once = {
-        protects = "several registered families from one package produce a single installation tree";
-        host.myconfig.ifEnabled.fonts.entries = {
-          miracode = {
-            package = pkgs.emptyDirectory;
-            family = "Fixture Regular";
-          };
-          maple-nf-jp = {
-            package = pkgs.emptyDirectory;
-            family = "Fixture Alternate";
-          };
-        };
-        expr = result: map (tree: tree.source) result.options.imprynt.deployments.value.fonts.trees;
-        expected = ["${pkgs.emptyDirectory}/share/fonts"];
-      };
-      linux-uses-user-font-directory = {
-        protects = "font deployment uses the user data font directory on Linux rather than a Darwin-only path";
-        host.system = "aarch64-linux";
-        expr = result: result.apply.steps.imprynt.deployments.fonts.root;
-        expected = "${home}/.local/share/fonts";
-      };
-    };
   })

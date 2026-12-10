@@ -25,7 +25,7 @@ def with-repo [hooks: string, action: closure] {
     git config core.hooksPath $hooks | ignore
     "needs formatting\n" | save --force sample.nix
     git add sample.nix | ignore
-    with-env {NIX_CALLS: ($directory | path join .git nix-calls), SNAPSHOTS: ($directory | path join .git snapshots), PUSH_CONTENTS: ($directory | path join .git push-contents), CHECK_BUILDS: ($directory | path join .git check-builds), EXPECT_OTHER: "other\n", NIX_CONFIG: "max-jobs = 0"} {
+    with-env {NIX_CALLS: ($directory | path join .git nix-calls), FMT_TARGETS: ($directory | path join .git fmt-targets), SNAPSHOTS: ($directory | path join .git snapshots), PUSH_CONTENTS: ($directory | path join .git push-contents), CHECK_BUILDS: ($directory | path join .git check-builds), EXPECT_OTHER: "other\n", NIX_CONFIG: "max-jobs = 0"} {
       do $action
       if ($env.SNAPSHOTS | path exists) {
         for snapshot in (open --raw $env.SNAPSHOTS | lines | uniq) {
@@ -42,7 +42,7 @@ def with-repo [hooks: string, action: closure] {
 }
 
 def test-push [hooks: string] {
-  for mode in [success check-failure archive-failure] {
+  for mode in [success check-failure archive-failure crash omit] {
     let fail = $mode != 'success'
     with-repo $hooks {
       git reset --hard HEAD | ignore
@@ -75,13 +75,23 @@ def test-push [hooks: string] {
         $"refs/heads/deleted ($zero) refs/heads/deleted ($one)"
         $"refs/tags/blob ($blob) refs/tags/blob ($zero)"
       ] | str join "\n"
-      let result = with-env {FAIL_CHECK: (if $mode == 'check-failure' { '1' } else { '' }), FAIL_ARCHIVE: (if $mode == 'archive-failure' { '1' } else { '' })} {
+      let result = with-env {
+        FAIL_CHECK: (if $mode == 'check-failure' { '1' } else { '' })
+        FAIL_ARCHIVE: (if $mode == 'archive-failure' { '1' } else { '' })
+        FAST_BUILD_CRASH: (if $mode == 'crash' { '1' } else { '' })
+        FAST_BUILD_OMIT: (if $mode == 'omit' { 'selected.case' } else { '' })
+      } {
         $updates | ^($hooks | path join pre-push) origin unused | complete
       }
       assert equal ($result.exit_code != 0) $fail ($result.stdout + $result.stderr)
       if $mode == 'archive-failure' {
         assert (not ($env.NIX_CALLS | path exists))
         assert (not ($env.PUSH_CONTENTS | path exists))
+      } else if $mode in [crash omit] {
+        assert equal (open --raw $env.NIX_CALLS) "eval\neval\nfast-build\n"
+        if $mode == 'omit' {
+          assert (($result.stdout + $result.stderr) | str contains 'no build of: selected.case')
+        }
       } else {
         assert equal (open --raw $env.NIX_CALLS) (if $fail { "eval\neval\nfast-build\n" } else { "eval\neval\nfast-build\neval\neval\nfast-build\n" })
         assert equal (open --raw $env.PUSH_CONTENTS) (if $fail { "two\n" } else { "two\none\n" })
@@ -93,13 +103,15 @@ def test-push [hooks: string] {
       assert equal (git status --porcelain) $status
       assert equal (git diff) $diff
       assert equal (git rev-parse HEAD | str trim) $one
-      rm --force $env.NIX_CALLS
-      $"refs/heads/deleted ($zero) refs/heads/deleted ($one)\nrefs/tags/blob ($blob) refs/tags/blob ($zero)\n" | ^($hooks | path join pre-push) origin unused
-      assert (not ($env.NIX_CALLS | path exists))
-      let missing = 'ffffffffffffffffffffffffffffffffffffffff'
-      let invalid = $"refs/heads/missing ($missing) refs/heads/missing ($zero)\n" | ^($hooks | path join pre-push) origin unused | complete
-      assert ($invalid.exit_code != 0)
-      assert (not ($env.NIX_CALLS | path exists))
+      if $mode == 'success' {
+        rm --force $env.NIX_CALLS
+        $"refs/heads/deleted ($zero) refs/heads/deleted ($one)\nrefs/tags/blob ($blob) refs/tags/blob ($zero)\n" | ^($hooks | path join pre-push) origin unused
+        assert (not ($env.NIX_CALLS | path exists))
+        let missing = 'ffffffffffffffffffffffffffffffffffffffff'
+        let invalid = $"refs/heads/missing ($missing) refs/heads/missing ($zero)\n" | ^($hooks | path join pre-push) origin unused | complete
+        assert ($invalid.exit_code != 0)
+        assert (not ($env.NIX_CALLS | path exists))
+      }
     }
   }
 }
@@ -118,46 +130,37 @@ def main [hooks: string] {
       assert equal (git status --porcelain) $before_status
       assert equal (git diff) $before_diff
       assert equal (open --raw $pending) "keep this work\n"
-      assert equal (open --raw $env.NIX_CALLS) "fmt\n"
+      assert equal (open --raw $env.NIX_CALLS) "treefmt\n"
     }
   }
 
-  for fail_check in [false true] {
-    with-repo $hooks {
-      "not part of the commit\n" | save ignored
-      "unstaged edit\n" | save --force other.txt
-      "later commit\n" | save later.txt
-      "already staged\n" | save user-change.txt
-      git add user-change.txt | ignore
-      let before_head = git rev-parse HEAD
-      let result = with-env {FAIL_CHECK: (if $fail_check { "1" } else { "" }), SELECTIVE: '1'} {
-        ^git commit -m automated | complete
-      }
-      let output = $result.stdout + $result.stderr
-      assert equal ($result.exit_code != 0) $fail_check $output
-      assert equal (open --raw $env.NIX_CALLS) "fmt\neval\neval\nfast-build\n"
-      assert ($output | str contains sample.nix)
-      assert ($output | str contains hook-new.txt)
-      assert (not ($output | lines | any {|line|
-        ($line | str contains user-change.txt) and ($line | str contains '|')
-      }))
-      assert equal (git show :sample.nix) "formatted\n"
-      assert equal (git show :hook-new.txt) "created by hook\n"
-      assert equal (git show :other.txt) "other\n"
-      assert equal (git ls-files obsolete.txt ignored later.txt) ""
-      assert equal (open --raw sample.nix) "formatted\n"
-      assert equal (open --raw hook-new.txt) "created by hook\n"
-      assert (not ('obsolete.txt' | path exists))
-      assert equal (open --raw other.txt) "unstaged edit\n"
-      assert equal (open --raw later.txt) "later commit\n"
-      assert equal (git diff --name-only) "other.txt\n"
-      if $fail_check {
-        assert equal (git rev-parse HEAD) $before_head
-        assert (git diff --cached --name-only | is-not-empty)
-      } else {
-        assert equal (git status --porcelain) " M other.txt\n?? later.txt\n"
-      }
-    }
+  with-repo $hooks {
+    "not part of the commit\n" | save ignored
+    "unstaged edit\n" | save --force other.txt
+    "later commit\n" | save later.txt
+    "already staged\n" | save user-change.txt
+    git add user-change.txt | ignore
+    let result = ^git commit -m automated | complete
+    let output = $result.stdout + $result.stderr
+    assert equal $result.exit_code 0 $output
+    assert equal (open --raw $env.NIX_CALLS) "treefmt\n"
+    assert equal (open --raw $env.FMT_TARGETS | lines | get 0 | from json | sort) [sample.nix user-change.txt]
+    assert ($output | str contains sample.nix)
+    assert ($output | str contains hook-new.txt)
+    assert (not ($output | lines | any {|line|
+      ($line | str contains user-change.txt) and ($line | str contains '|')
+    }))
+    assert equal (git show :sample.nix) "formatted\n"
+    assert equal (git show :hook-new.txt) "created by hook\n"
+    assert equal (git show :other.txt) "other\n"
+    assert equal (git ls-files obsolete.txt ignored later.txt) ""
+    assert equal (open --raw sample.nix) "formatted\n"
+    assert equal (open --raw hook-new.txt) "created by hook\n"
+    assert (not ('obsolete.txt' | path exists))
+    assert equal (open --raw other.txt) "unstaged edit\n"
+    assert equal (open --raw later.txt) "later commit\n"
+    assert equal (git diff --name-only) "other.txt\n"
+    assert equal (git status --porcelain) " M other.txt\n?? later.txt\n"
   }
 
   with-repo $hooks {
@@ -171,54 +174,6 @@ def main [hooks: string] {
     assert equal (git diff --name-only) "other.txt\n"
   }
 
-  for args in [[-am failure] [-m failure sample.nix]] {
-    with-repo $hooks {
-      let before_head = git rev-parse HEAD
-      let before_index = git write-tree
-      let result = with-env {FAIL_CHECK: '1'} { ^git commit ...$args | complete }
-      assert ($result.exit_code != 0)
-      assert equal (git rev-parse HEAD) $before_head
-      assert equal (git write-tree) $before_index
-      assert equal (git show :sample.nix) "needs formatting\n"
-      assert equal (open --raw sample.nix) "formatted\n"
-      assert equal (open --raw hook-new.txt) "created by hook\n"
-    }
-  }
-
-  with-repo $hooks {
-    let result = with-env {ZERO_CHECKS: '1'} { ^git commit -m zero | complete }
-    assert equal $result.exit_code 0 ($result.stdout + $result.stderr)
-    assert equal (open --raw $env.NIX_CALLS) "fmt\neval\neval\n"
-  }
-
-  for fail_only in ['' second] {
-    with-repo $hooks {
-      let before_head = git rev-parse HEAD
-      let result = with-env {MANY_CHECKS: '1', FAIL_ONLY: $fail_only} { ^git commit -m many | complete }
-      let output = $result.stdout + $result.stderr
-      assert equal (ls --short-names $env.CHECK_BUILDS | get name | sort) [second selected.case third]
-      if $fail_only == '' {
-        assert equal $result.exit_code 0 $output
-      } else {
-        assert ($result.exit_code != 0)
-        assert equal (git rev-parse HEAD) $before_head
-        assert ($output | str contains 'Failed checks: second')
-      }
-    }
-  }
-
-  for mode in [{FAST_BUILD_CRASH: '1'} {FAST_BUILD_OMIT: second}] {
-    with-repo $hooks {
-      let before_head = git rev-parse HEAD
-      let result = with-env ($mode | merge {MANY_CHECKS: '1'}) { ^git commit -m incomplete | complete }
-      assert ($result.exit_code != 0) ($result.stdout + $result.stderr)
-      assert equal (git rev-parse HEAD) $before_head
-      if ($mode.FAST_BUILD_OMIT? | is-not-empty) {
-        assert (($result.stdout + $result.stderr) | str contains 'no build of: second')
-      }
-    }
-  }
-
   with-repo $hooks {
     "all edits\n" | save --force other.txt
     let result = with-env {EXPECT_OTHER: "all edits\n"} {
@@ -228,6 +183,14 @@ def main [hooks: string] {
     assert equal (git show HEAD:sample.nix) "formatted\n"
     assert equal (git show HEAD:other.txt) "all edits\n"
     assert equal (git status --porcelain) ""
+  }
+
+  with-repo $hooks {
+    git reset --hard HEAD | ignore
+    git rm -q obsolete.txt | ignore
+    let result = ^git commit -m deletion-only | complete
+    assert equal $result.exit_code 0 ($result.stdout + $result.stderr)
+    assert (not ($env.NIX_CALLS | path exists))
   }
 
   with-repo $hooks {
@@ -246,31 +209,17 @@ def main [hooks: string] {
     assert equal (git show $"HEAD:($odd)") "tracked\n"
   }
 
-  test-push $hooks
-
-  with-repo $hooks {
-    git reset --hard HEAD | ignore
-    mkdir .tack
-    ({owned: {rev: '1'}, '$declared': {owned: 'github:x/y'}} | to json) + "\n" | save .tack/pins.lock.json
-    git add .tack/pins.lock.json | ignore
-    git -c core.hooksPath=/dev/null commit -qm pins-initial | ignore
-    rm --force $env.NIX_CALLS
-    ({owned: {rev: '2'}, '$declared': {owned: 'github:x/y'}} | to json) + "\n" | save --force .tack/pins.lock.json
-    git add .tack/pins.lock.json | ignore
-    let result = with-env {PIN_SELECTIVE: '1'} { ^git commit -m 'update owned pin' | complete }
-    assert equal $result.exit_code 0 ($result.stdout + $result.stderr)
-    assert equal (ls --short-names $env.CHECK_BUILDS | get name | sort) ['selected.case']
-  }
-
   with-repo $hooks {
     let before_index = git write-tree
     let result = with-env {FAIL_FMT: "1"} {
       ^git commit -m 'format failure' | complete
     }
     assert ($result.exit_code != 0)
-    assert equal (open --raw $env.NIX_CALLS) "fmt\n"
+    assert equal (open --raw $env.NIX_CALLS) "treefmt\n"
     assert equal (open --raw sample.nix) "needs formatting\n"
     assert equal (git write-tree) $before_index
     assert equal (git status --porcelain) "M  sample.nix\n"
   }
+
+  test-push $hooks
 }

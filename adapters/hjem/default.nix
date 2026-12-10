@@ -63,24 +63,24 @@
         class = "hjem";
 
         # Hjem imports from `pkgs.path`, so `pkgs` must be a special argument.
-        # Without unfree names, the shared Nixpkgs serves every evaluation
-        # instead of re-evaluating stdenv in a fresh instance; the choice reads
-        # the configuration, so `path` and attribute names come from the shared
-        # instance.
+        # Keep the shared Nixpkgs instance for every package outside
+        # `allowUnfreePackages` so hosts with unfree packages do not re-evaluate
+        # the whole package set in a separate Nixpkgs instance.
         specialArgs = {
           pkgs = let
             shared = inputs.nixpkgs.legacyPackages.${system};
             unfree = evaluation.config.nixpkgs.config.allowUnfreePackages;
-            chosen =
-              if unfree == []
-              then shared
-              else
-                import inputs.nixpkgs {
-                  inherit system;
-                  config.allowUnfreePackages = unfree;
-                };
+            unfreePkgs = import inputs.nixpkgs {
+              inherit system;
+              config.allowUnfreePackages = unfree;
+            };
           in
-            builtins.mapAttrs (name: _: chosen.${name}) shared // {inherit (shared) path;};
+            builtins.mapAttrs (name: value:
+              if lib.elem name unfree
+              then unfreePkgs.${name}
+              else value)
+            shared
+            // {inherit (shared) path;};
           "hjem-lib" = hjemLib;
         };
 
@@ -123,7 +123,7 @@
         (map (file: file.source) enabledFiles);
 
       apply =
-        pkgs.runCommand "hjem-apply" {
+        pkgs.runCommandLocal "hjem-apply" {
           passthru.steps = lib.mapAttrs (_: step: step.package) cfg.applySteps;
         } ''
           mkdir -p "$out/bin"
@@ -142,7 +142,7 @@
       dependencies = sources ++ cfg.packages ++ [apply];
 
       preflight =
-        pkgs.runCommand
+        pkgs.runCommandLocal
         "hjem-preflight"
         {
           # Structured attrs keep store paths containing spaces, such as app

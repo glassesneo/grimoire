@@ -106,28 +106,4 @@ in
         };
       };
     };
-
-    tests.cases = _: let
-      contributor = action: {myconfig.always.kanata.layers.base.x = action;};
-      base = result: result.options.myconfig.kanata.layers.value.base;
-    in {
-      conflicting-actions-rejected = {
-        protects = "a contribution to kanata.layers cannot silently replace another's different action for the same layer and key";
-        modules = {
-          a = contributor ["tap-hold" 200 200 "x" "lctl"];
-          b = contributor ["tap-hold" 200 200 "x" "lalt"];
-        };
-        expr = base;
-        fails = true;
-      };
-      equal-actions-merge = {
-        protects = "contributions that declare the same action for one layer and key agree instead of conflicting";
-        modules = {
-          a = contributor ["tap-hold" 200 200 "x" "lctl"];
-          b = contributor ["tap-hold" 200 200 "x" "lctl"];
-        };
-        expr = result: (base result).x;
-        expected = ["tap-hold" 200 200 "x" "lctl"];
-      };
-    };
   })

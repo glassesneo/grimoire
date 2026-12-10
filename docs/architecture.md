@@ -70,7 +70,7 @@ A setting affects only the scope that needs it. User preferences are declared in
 
 A concern has one owner. Shared outputs have one final writer, and adapters translate values without taking ownership of the feature that produced them.
 
-A module owns its declaration's directory, independently of its dotted interface name. Other files there are helpers that declarations read, such as a package or a table. A module reads the helpers of its own directory and of an ancestor module's directory, naming that ancestor in its `tests.fixture`, and no other feature's files; shared tools, inputs and common configuration enter through the mechanisms. Incremental check selection maps changed paths to the deepest module directory and changed lock entries in `.tack/pins.lock.json` to their owning module, following `tests.fixture` and `uses` in reverse; it infers no other dependency, so a module reading another feature's files or pins would not be checked when they change.
+A module owns its declaration's directory, independently of its dotted interface name. Other files there are helpers that declarations read, such as a package or a table. A module reads the helpers of its own directory and of an ancestor module's directory, naming that ancestor in its `tests.fixture` when it has tests, and no other feature's files; shared tools, inputs and common configuration enter through the mechanisms.
 
 Nix owns evaluation and realization. Build recipes call Nix directly without activating the configuration. Repository mechanisms use the language of the layer they own:
 
@@ -91,38 +91,44 @@ The index below names each mechanism; its option descriptions, documented functi
 - `extensions/module-constraints.nix`: modules' constraints, enforced in every module system.
 - `extensions/module-dependencies.nix`: a dotted module's `enable` depends on its immediate parent, and a module's on the roles it follows.
 - `extensions/module-metadata.nix`: required responsibility descriptions and optional classification tags for modules.
-- `extensions/module-tests.nix`: module-owned test cases and fixtures; `lib/module-tests.nix` evaluates them into `checks.<system>.module-<name>`, and `lib/typescript-check.nix` builds the `typescriptCheck` that cases receive.
-- `lib/checks.nix` and `checks/default.nix`: discovery of each immediate `tests/<name>/default.nix` and `checks/<name>/default.nix` as `checks.<system>.<name>`, a name appearing in only one of them. Each returns either `cases`, run by `lib/cases.nix`, each with `protects` and one of `expected`, `fails` or `build`, or a `check` with `protects` for the whole, and may declare `platforms`, which are read without forcing check bodies. `checks/default.nix` also generates the checks that the published outputs and each host's configurations evaluate; `lib.checks.<system>` publishes ownership and selection metadata.
+- `extensions/module-tests.nix`: module-owned test cases and fixtures; `lib/module-tests.nix` evaluates them into `checks.<system>.module-<name>`.
+- `lib/typescript.nix`: `mylib.typescript.nodeModules` builds a cached `node_modules` derivation from a Bun project's lockfile and `bun.nix`; `mylib.typescript.checkedSource` packages a TypeScript source tree whose `checkPhase` runs `tsc`, `oxlint`, and an optional check command against it.
+- `lib/checks.nix` and `checks/default.nix`: discovery of each immediate `tests/<name>/default.nix` and `checks/<name>/default.nix` as `checks.<system>.<name>`, a name appearing in only one of them. Each returns either `cases`, run by `lib/cases.nix`, each with `protects` and one of `expected`, `fails` or `build`, or a `check` with `protects` for the whole, and may declare `platforms`, which are read without forcing check bodies. `checks/default.nix` also generates the checks that the published outputs and each host's configurations evaluate; `lib.checks.<system>.checkNames` lists the checks for the system.
 - `extensions/provenance.nix`: every module and host section is labelled with its origin as the location of its definitions, and `myconfig` definitions receive their source's priority from `lib/sources.nix`.
 - `lib/sources.nix`: source priorities, their descent along option types, and atomic and accumulating options.
 - `lib/roles.nix` and `extensions/roles.nix`: `delib.role`, the seat it declares and its holder; the candidates' `meta.role` and the rejection of undeclared roles.
 - `adapters/hjem/default.nix`: the Hjem module system and the apply steps the switch runs after Hjem activation.
 - `adapters/bundles.nix`: the bundles module system.
-- `abstractions/modules/services/`: user service declarations, their lowering to dinit descriptions and the LaunchAgent that starts dinit on Darwin, with the switch-time lifecycle in `reconcile.nu`, whose behaviors the scenes of `test/reconcile.nu` name.
+- `abstractions/modules/services/`: user service declarations, their lowering to dinit descriptions and the LaunchAgent that starts dinit on Darwin, with the switch-time lifecycle in `reconcile.nu`, packaged with `test/reconcile.nu` in its `checkPhase`.
 - `abstractions/modules/imprynt/`: real-file deployment declarations and their Hjem apply step, delegating file ownership, conflicts, and recovery to imprynt; `abstractions/modules/fonts/` lowers user font packages into those declarations.
 - `abstractions/modules/defaults/`: user defaults declarations and Darwin lowering, with ownership, restoration and change actions in `reconciler/reconciler.cr`.
 - `abstractions/modules/colorscheme/`: color schemes, each the module `colorscheme.<name>` declared with `mylib.colorschemes.scheme` (`lib/colorschemes.nix`), which `roles.colorscheme` holds. Each application maps the held palette, or a scheme-specific theme from `mylib.schemeThemes` (`lib/scheme-themes.nix`), in its `<application>.colorscheme` module.
 - `abstractions/modules/exclusive/`: files that only one location may define, in Hjem's file sets and nix-darwin's `environment.etc`.
-- `abstractions/modules/secrets/`: user secret declarations, per-host recipient derivation for the nix-secrets CLI, and verified RAM-disk Darwin activation.
+- `abstractions/modules/secrets/`: user secret declarations, per-host recipient derivation for the nix-secrets CLI, and verified RAM-disk Darwin activation, with the anchor check run in the patched `nix-secrets-activate` package build.
 - `lib/plist.nix`: the plist values that defaults accept and their serialization, also used for the services module's LaunchAgent.
 - `lib/fragments.nix`: named fragments ordered by dependency, for a file that several features contribute to.
-- `lib/pins.nix`: validation that every declared pin in `.tack/pins.toml` belongs to `core` or a declared module, and the pin-to-check mapping published in `lib.checks.<system>.pinChecks` for commit-time selection.
+- `lib/pins.nix`: validation that every declared pin in `.tack/pins.toml` belongs to `core` or a declared module.
 - `lib/documented.nix`: `mylib.documented` and the listing of library functions, which rejects an undocumented one.
 - `lib/authoring.nix`: live authoring queries (`just modules`, `just reference`, and `just options`), rendered from declarations without generating a host configuration.
 - `abstractions/modules/bun/`, `lib/bun-pins.nix`, and `scripts/bun.nu`: npm dependencies of a Bun project pinned for Nix in a `bun.nix` generated from its `bun.lock`, with dependency versions derived from Nix values declared in `myconfig.bun.manifests`, aligned by `just bun align`, and verified by `checks/bun-lock`.
-- `git-hooks.nix`: development-shell installation of commit and push gates. `scripts/commit.nu` owns the index transaction, `scripts/checks.nu` selects checks from metadata, `scripts/pre-push.nu` verifies outgoing tip trees with the full gate of `scripts/gate.nu`.
+- `git-hooks.nix`: development-shell installation of commit and push gates. `scripts/commit.nu` formats staged files in an isolated snapshot using the built `treefmt` wrapper; `scripts/pre-push.nu` verifies outgoing tip trees with the full gate of `scripts/gate.nu` (`scripts/checks.nu`).
 
 ## Validation boundary
 
-A test or check belongs under `tests/` or `checks/` only when it can run as a sandboxed flake check. Use Nix option validation, evaluation, or a consumer validator before adding a behavioral test at a higher layer. A test covers what this repository wrote or changed and trusts everything else. A program or module system that the repository configures behaves as its project publishes it, whether it comes from nixpkgs, an official flake, or a third-party flake; repository-owned code behaves as its contract states, because that code's own tests cover it. For a package the repository patches, a test covers only the patched behavior; patch application itself detects conflicting upstream changes when the package builds, and other changes of upstream behavior are caught by the pinned lock file and live verification, not by tests.
+Nix builds are atomic: a build failure surfaces a defect before anything activates on a host. Validation therefore splits into two layers:
 
-The number of tests does not measure validation; a test that restates its implementation or verifies trusted behavior is noise that hides the failures that matter. Nix evaluation is pure, so a result that the published configurations produce is verified by reading that result, not by a test restating it. A test covers only what evaluating the published configurations cannot show:
+1. **Build-time package verification (`checkPhase` / `doInstallCheck`).** Code this repository writes or patches inside a feature module—TypeScript, Crystal, Lua, Objective-C tools, Nushell reconcilers/helpers, and patched binaries—verifies itself (type-checking, linting, unit or contract tests) inside the derivation that produces it, not as a separate `flake.checks` derivation. It runs when that artifact is built and is cached with the artifact.
+2. **Flake checks (`checks.<system>`, run by `just check-full` and `pre-push`).** Reserved for what a single host's local build cannot safely catch:
+   - evaluation and assertions of every published host configuration (`host-*-hjem`, `host-*-darwin`) and published outputs (`outputs`), without building feature packages;
+   - repository-wide integrity under `checks/` and `formatting` (formatting, `bun.nix` freshness, authoring reference rendering, pin ownership);
+   - repository mechanisms under `tests/` (adapters, extensions, `lib/`, and operator scripts);
+   - shared capability module invariants (`tests.cases`) that no published host trips, such as conflicting definers or lowering rejections, kept as lightweight pure-evaluation checks.
 
-- a guard that valid configurations never trip, such as the forwarding of constraints or the detection of a second definer;
-- an input or path that no published configuration exercises, such as a scheme variant no host selects or a bundle no host uses;
-- reliance on upstream internals that a lock update can change silently, such as an upstream option set the repository embeds. A patch's applicability is checked when the patched package builds, not by a test.
+A test covers what this repository wrote or changed and trusts everything else. A program or module system that the repository configures behaves as its project publishes it, whether it comes from nixpkgs, an official flake, or a third-party flake. Do not add tests for:
 
-For a program the repository configures, a test stops at what a build can observe: passing a generated file to the program's own validator belongs to the build, while running the program to observe its behavior does not. A program the repository writes is covered by its own tests, which may exercise its runtime behavior.
+- launching configured editors or external CLIs (such as headless Neovim or CLI wrappers) for runtime integration testing;
+- thin shell wrappers that forward flags or arguments, or individual application settings visible in the evaluated configuration;
+- upstream tool or compiler behavior, or single-comparison `enable` constraints already covered by the constraints and module-dependencies mechanism tests.
 
 Cases under `tests/` are written by the same rules as [a module's](module-authoring.md#tests). Mechanism tests use the smallest input boundary they own, without importing unrelated feature modules or extensions. Tests of feature wiring receive the real Denix `configuration` from `flake.nix` instead of reconstructing its module list.
 

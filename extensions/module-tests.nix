@@ -55,13 +55,6 @@
         default = supportedSystems;
         description = "Systems on which the case runs. Read before any fixture is generated.";
       };
-      tsRoots = mkOption {
-        type =
-          types.listOf (types.addCheck types.str (path: !lib.hasPrefix "/" path && !lib.elem ".." (lib.splitString "/" path))
-            // {description = "module-relative path without `..` segments";});
-        default = [];
-        description = "TypeScript roots whose coverage this case provides, relative to the module directory; `.` is the module directory.";
-      };
       documented = mkOption {
         type = types.bool;
         internal = true;
@@ -85,27 +78,24 @@ in {
     fixture = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = [];
-      description = "Modules loaded with this module in its test fixtures and in every fixture that loads it, such as the owners of options it defines; a fixture otherwise holds only the module under test. A change to one of them selects this module's checks.";
+      description = "Modules loaded with this module in its test fixtures and in every fixture that loads it, such as the owners of options it defines; a fixture otherwise holds only the module under test.";
     };
     cases = lib.mkOption {
       type = lib.types.functionTo (lib.types.attrsOf (lib.types.submodule case));
       default = _: {};
       defaultText = lib.literalExpression "_: { }";
-      description = "Inline cases of this module's contract, by name. A function of `{pkgs, lib, system, home, oxlintConfig, typescriptCheck}`, where `home` is the fixture user's home directory, `oxlintConfig` the repository's oxlint configuration, and `typescriptCheck {name, src, types}` a derivation that type-checks and lints the TypeScript directory `src` against the types of the Bun project directory `types` (`lib/typescript-check.nix`).";
+      description = "Inline cases of this module's contract, by name. A function of `{pkgs, lib, system, home}`, where `home` is the fixture user's home directory.";
     };
   };
 
   options.moduleTestInfo = lib.mkOption {
     type = lib.types.raw;
-    description = "Internal function returning module declarations, applicable cases, coverage roots and reverse uses check closure without generating fixtures.";
+    description = "Internal function returning module declarations and applicable cases without generating fixtures.";
   };
   config.moduleTestInfo = {
     pkgs,
     system,
     home,
-    oxlintConfig,
-    typescriptCheck,
-    root,
   }: let
     names = builtins.attrNames config.modules;
     fileOf = name: let
@@ -116,33 +106,18 @@ in {
       if builtins.length files == 1
       then builtins.head files
       else throw "module-tests: module '${name}' must be declared in exactly one file, found: ${toString files}";
-    declarations = lib.genAttrs names (name: let
+  in
+    lib.genAttrs names (name: let
       file = fileOf name;
-      directory = lib.removePrefix "${toString root}/" (builtins.dirOf file);
-      cases = config.modules.${name}.tests.cases {inherit pkgs lib system home oxlintConfig typescriptCheck;};
+      cases = config.modules.${name}.tests.cases {inherit pkgs lib system home;};
       uses = lib.unique (lib.concatMap (case: case.uses) (builtins.attrValues cases));
       inherit (config.modules.${name}.tests) fixture;
       unknown = lib.subtractLists names (uses ++ fixture);
       undocumented = builtins.attrNames (lib.filterAttrs (_: case: !case.documented) cases);
-      normalize = path: lib.concatStringsSep "/" ([directory] ++ lib.filter (part: part != "." && part != "") (lib.splitString "/" path));
     in
       assert lib.assertMsg (unknown == []) "module-tests: unknown uses or fixture modules in '${name}': ${toString unknown}";
       assert lib.assertMsg (undocumented == []) "module-tests: cases without protects in '${name}': ${toString undocumented}"; {
-        inherit file directory cases uses fixture;
+        inherit file cases uses fixture;
         applicableCases = lib.filterAttrs (_: case: lib.elem system case.platforms) cases;
-        tsRoots = lib.sort lib.lessThan (lib.unique (lib.concatMap (case: map normalize case.tsRoots) (builtins.attrValues cases)));
       });
-    closure = selected: let
-      next = lib.unique (selected ++ lib.filter (name: lib.any (used: lib.elem used selected) (declarations.${name}.uses ++ declarations.${name}.fixture)) names);
-    in
-      if builtins.length next == builtins.length selected
-      then next
-      else closure next;
-  in
-    lib.mapAttrs (name: declaration:
-      declaration
-      // {
-        affectedChecks = map (affected: "module-${affected}") (lib.sort lib.lessThan (lib.filter (affected: declarations.${affected}.applicableCases != {}) (closure [name])));
-      })
-    declarations;
 }

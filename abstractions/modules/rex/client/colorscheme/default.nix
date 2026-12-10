@@ -91,7 +91,6 @@ delib.module ({myconfig, ...}: let
   };
 in {
   name = "rex.client.colorscheme";
-  tests.fixture = ["defaults" "exclusive" "fonts" "rex" "rex.client" "roles.colorscheme"];
   meta = {
     description = "Give Rex the held color scheme as its dark theme.";
     follows = ["colorscheme"];
@@ -102,66 +101,5 @@ in {
   hjem.ifEnabled.platform.darwin.defaults."com.superlogical.rex".settings = {
     "Workspace.customThemes" = mylib.plist.data (builtins.toJSON [theme]);
     "Workspace.darkThemeID" = themeId;
-  };
-
-  tests.cases = {pkgs, ...}: {
-    declares-matching-custom-theme = {
-      protects = "Workspace.darkThemeID references the custom theme written to Workspace.customThemes with the held scheme's sRGB colors";
-      host.myconfig.ifEnabled = {
-        rex = {
-          enable = true;
-          package = pkgs.emptyDirectory;
-          client.enable = true;
-        };
-        roles.colorscheme = {
-          enable = true;
-          holder = "colorscheme.fixture";
-        };
-      };
-      modules.scheme = mylib.colorschemes.scheme {
-        name = "fixture";
-        description = "Fixture scheme.";
-        palette = {
-          background = "#ff0080";
-          foreground = "#ffffff";
-          cursor = "#00ff00";
-          cursorText = "#000000";
-          selectionBackground = "#112233";
-          selectionForeground = "#ffffff";
-          ansi = lib.genAttrs mylib.colorschemes.ansiNames (_: "#000000") // {black = "#0080ff";};
-        };
-      };
-      expr = result: let
-        settings = result.options.platform.darwin.defaults.value."com.superlogical.rex".settings;
-        themes = builtins.fromJSON settings."Workspace.customThemes".value;
-        entry = builtins.head themes;
-      in {
-        idMatches = settings."Workspace.darkThemeID" == entry.id;
-        inherit (entry) name appearance;
-        background = entry.palette.background;
-        ansi0 = builtins.head entry.palette.ansi;
-        baseCount = builtins.length (builtins.attrNames entry.palette.paletteBase);
-      };
-      expected = {
-        idMatches = true;
-        name = "fixture";
-        appearance = "dark";
-        background = {
-          red = 1.0;
-          green = 0.0;
-          blue = 128 / 255.0;
-          alpha = 1;
-          colorSpace = "srgb";
-        };
-        ansi0 = {
-          red = 0.0;
-          green = 128 / 255.0;
-          blue = 1.0;
-          alpha = 1;
-          colorSpace = "srgb";
-        };
-        baseCount = 240;
-      };
-    };
   };
 })

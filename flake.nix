@@ -193,6 +193,7 @@
       commitHooks = import ./git-hooks.nix {
         inherit pkgs system;
         inherit (inputs) git-hooks;
+        formatter = treefmt.config.build.wrapper;
         src = self;
       };
     in {

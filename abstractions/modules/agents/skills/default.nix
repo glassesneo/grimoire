@@ -79,55 +79,50 @@ in
       declare = attrs: {declaration.hjem.always = attrs;};
       # The shipped skills are always declared and would otherwise appear in every result.
       files = result: lib.filter (file: !(lib.elem (baseNameOf file.target) ownSkills)) result.manifest.files;
-    in
-      {
-        frontmatter-names-match-directories = {
-          protects = "each shipped skill's frontmatter name is its directory name, by which harnesses select it";
-          expr = _: lib.filter (name: !(lib.hasInfix "\nname: ${name}\n" (builtins.readFile (./. + "/${name}/SKILL.md")))) ownSkills;
-          expected = [];
-        };
-        every-skill-in-every-dir = {
-          protects = "skills and directories from every definer combine, each skill linked once in each directory";
-          host.hjem.ifEnabled.skillDirs = [".agents/skills"];
-          modules = {
-            first.hjem.always = {
-              skills.alpha = source;
-              skillDirs = [".claude/skills"];
-            };
-            second.hjem.always.skills.beta = otherSource;
-          };
-          expr = result: lib.sort lib.lessThan (map (file: "${file.target} -> ${toString file.source}") (files result));
-          expected = [
-            "${home}/.agents/skills/alpha -> ${source}"
-            "${home}/.agents/skills/beta -> ${otherSource}"
-            "${home}/.claude/skills/alpha -> ${source}"
-            "${home}/.claude/skills/beta -> ${otherSource}"
-          ];
-        };
-        disabled-deploys-nothing = {
-          protects = "a disabled skills module links no skill, whatever other modules declare";
-          host.myconfig.ifEnabled.skills.enable = false;
-          modules = declare {
+    in {
+      frontmatter-names-match-directories = {
+        protects = "each shipped skill's frontmatter name is its directory name, by which harnesses select it";
+        expr = _: lib.filter (name: !(lib.hasInfix "\nname: ${name}\n" (builtins.readFile (./. + "/${name}/SKILL.md")))) ownSkills;
+        expected = [];
+      };
+      every-skill-in-every-dir = {
+        protects = "skills and directories from every definer combine, each skill linked once in each directory";
+        host.hjem.ifEnabled.skillDirs = [".agents/skills"];
+        modules = {
+          first.hjem.always = {
             skills.alpha = source;
             skillDirs = [".claude/skills"];
           };
-          expr = files;
-          expected = [];
+          second.hjem.always.skills.beta = otherSource;
         };
-      }
-      // lib.mapAttrs' (name: lib.nameValuePair "rejects-name-${builtins.toJSON name}") (lib.genAttrs ["" "." ".." "nested/name"] (name: {
-        protects = "a skill name is a single directory name";
-        modules = declare {skills.${name} = source;};
-        expr = files;
-        fails = true;
-      }))
-      // lib.mapAttrs' (dir: lib.nameValuePair "rejects-dir-${builtins.toJSON dir}") (lib.genAttrs ["" "/absolute" "." ".." "safe/../escape" "trailing/" "double//slash"] (dir: {
-        protects = "a skill directory is a home-relative path in normal form";
+        expr = result: lib.sort lib.lessThan (map (file: "${file.target} -> ${toString file.source}") (files result));
+        expected = [
+          "${home}/.agents/skills/alpha -> ${source}"
+          "${home}/.agents/skills/beta -> ${otherSource}"
+          "${home}/.claude/skills/alpha -> ${source}"
+          "${home}/.claude/skills/beta -> ${otherSource}"
+        ];
+      };
+      disabled-deploys-nothing = {
+        protects = "a disabled skills module links no skill, whatever other modules declare";
+        host.myconfig.ifEnabled.skills.enable = false;
         modules = declare {
           skills.alpha = source;
-          skillDirs = [dir];
+          skillDirs = [".claude/skills"];
         };
         expr = files;
-        fails = true;
-      }));
+        expected = [];
+      };
+      rejects-invalid-names-and-dirs = {
+        protects = "skill names are single directory names and skill directories are home-relative paths in normal form";
+        expr = _: {
+          names = lib.filter (name: skillSet.check {${name} = source;}) ["" "." ".." "nested/name"];
+          dirs = lib.filter skillDir.check ["" "/absolute" "." ".." "safe/../escape" "trailing/" "double//slash"];
+        };
+        expected = {
+          names = [];
+          dirs = [];
+        };
+      };
+    };
   }

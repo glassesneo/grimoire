@@ -1,26 +1,50 @@
 use std/assert
 
-def main [manifest_path: path, probe: path, activate_bin: path] {
-  let manifest = open $manifest_path
-
+def main [age_bin: path, activate_bin: path] {
   let home = mktemp --directory | path expand
   try {
     let key = $home | path join key.txt
-    let generated = ^($probe | path join keygen) -o $key | complete
+    let generated = ^($age_bin | path join age-keygen) -o $key | complete
     assert equal $generated.exit_code 0 $generated.stderr
     let recipient = open --raw $key | parse --regex '(?m)^# public key: (?<key>.+)$' | get 0.key
     let storage = $home | path join storage
     mkdir $storage
-    let encrypted = 'dummy-forged-anchor' | ^($probe | path join age) -r $recipient -o ($storage | path join dummy.enc) | complete
+    let encrypted = 'dummy-forged-anchor' | ^($age_bin | path join age) -r $recipient -o ($storage | path join dummy.enc) | complete
     assert equal $encrypted.exit_code 0 $encrypted.stderr
     let generations = $home | path join generations
+    let base_dir = $home | path join activated
     let published = $home | path join published
     let activation_manifest = $home | path join manifest.json
-    $manifest | merge {
+    {
       storage: $storage
       identityPaths: [$key]
+      storagePath: $storage
       generationsDir: $generations
-      secrets: [($manifest.secrets.0 | merge {path: $published})]
+      generationsForUsersDir: $generations
+      baseDir: $base_dir
+      baseForUsersDir: $base_dir
+      moduleSystem: 'hjem'
+      activationMethod: 'symlink'
+      usePlaceholders: false
+      secrets: [
+        {
+          name: 'dummy'
+          recipients: [$recipient]
+          isIdentity: false
+          placeholder: ''
+          neededForUsers: false
+          path: $published
+          owner: '0'
+          group: '20'
+          mode: '0400'
+          templateKey: 'dummy'
+          isSymlink: true
+          reloadUnits: []
+          restartUnits: []
+          generator: null
+        }
+      ]
+      templates: []
     } | to json | save $activation_manifest
 
     mkdir $generations

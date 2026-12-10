@@ -1,6 +1,8 @@
 {
   delib,
+  inputs,
   lib,
+  mylib,
   ...
 }:
 delib.module ({myconfig, ...}: let
@@ -71,7 +73,6 @@ delib.module ({myconfig, ...}: let
   };
 in {
   name = "mcp.web";
-  tests.fixture = ["exclusive" "mcp" "secrets"];
   meta.description = "Provide the web retrieval MCP server and its backend configuration.";
 
   options.enable = delib.boolOption false;
@@ -89,64 +90,30 @@ in {
     config,
     pkgs,
     ...
-  }: {
+  }: let
+    nodeModules = mylib.typescript.nodeModules {
+      bun2nix = inputs.bun2nix.packages.${pkgs.stdenv.hostPlatform.system}.default;
+      name = "web-retrieval";
+      types = ./types;
+    };
+    checkedSrc = mylib.typescript.checkedSource {
+      inherit pkgs nodeModules;
+      name = "web-retrieval";
+      src = ./src;
+      checkCommand = ''
+        node --experimental-strip-types --test src/retrieval.test.ts src/server.test.ts
+      '';
+    };
+  in {
     mcp.servers.web = {
       command = lib.getExe pkgs.nodejs;
-      args = ["--experimental-strip-types" "${./src}/server.ts"];
+      args = ["--experimental-strip-types" "${checkedSrc}/server.ts"];
       env.WEB_RETRIEVAL_CONFIG = "${config.directory}/.config/web-retrieval/backend.json";
     };
     files.".config/web-retrieval/backend.json" = {
       exclusive = true;
       generator = lib.generators.toJSON {};
       value = backend (name: config.secrets.paths.${name});
-    };
-  };
-
-  tests.cases = {
-    lib,
-    pkgs,
-    typescriptCheck,
-    ...
-  }: {
-    keys-come-from-secrets = {
-      protects = "each provider reads the decrypted secret key of its own name, which enabling mcp.web decrypts";
-      host.myconfig.ifEnabled.mcp.web.enable = true;
-      build = result: let
-        path = name: result.options.secrets.paths.value.${name};
-        expected = {
-          parallel-search = path "parallel-api-key";
-          parallel-extract = path "parallel-api-key";
-          brave-llm-context = path "brave-api-key";
-          brave-web-search = path "brave-free-api-key";
-          exa-search = path "exa-api-key";
-          exa-contents = path "exa-api-key";
-        };
-        backend = lib.findFirst (entry: lib.hasSuffix "/web-retrieval/backend.json" entry.target) (throw "missing backend.json") result.manifest.files;
-      in
-        pkgs.runCommand "web-keys" {nativeBuildInputs = [pkgs.jq];} ''
-          jq -e --argjson expected ${lib.escapeShellArg (builtins.toJSON expected)} \
-            '[.providers[] | {(.id): .apiKeyFile}] | add == $expected' ${backend.source}
-          touch "$out"
-        '';
-    };
-    typescript = {
-      protects = "the web server and its tests type-check and lint against the Node.js that runs them";
-      tsRoots = ["src"];
-      build = _:
-        typescriptCheck {
-          name = "web";
-          src = ./src;
-          types = ./types;
-        };
-    };
-    retrieval-contracts = {
-      protects = "Web callers receive bounded, cancellable retrieval with stable routing, budgets and MCP protocol error boundaries";
-      tsRoots = ["src"];
-      build = _:
-        pkgs.runCommand "web-retrieval" {nativeBuildInputs = [pkgs.nodejs];} ''
-          node --experimental-strip-types --test ${./src}/retrieval.test.ts ${./src}/server.test.ts
-          touch "$out"
-        '';
     };
   };
 })

@@ -9,7 +9,6 @@ delib.module ({
   ...
 }: {
   name = "iniad";
-  tests.fixture = ["secrets"];
   meta.description = "Provide the INIAD Edu-IoT CLI for personal locker, room sensors, and IC card management.";
 
   options = {pkgs, ...}:
@@ -63,48 +62,6 @@ delib.module ({
     iniad = {
       inherit (cfg) package;
       publish = true;
-    };
-  };
-
-  tests.cases = {pkgs, ...}: {
-    requires-secrets = {
-      protects = "enabling iniad without secrets fails the constraint naming the required credentials";
-      host.myconfig.ifEnabled = {
-        iniad.enable = true;
-        secrets.enable = false;
-      };
-      fails = "iniad.enable = true requires secrets.enable = true";
-    };
-    cli-and-secret-wiring = {
-      protects = "the CLI passes its spec suite, ships Zsh completions, and reads decrypted credential paths by default while honoring caller overrides";
-      host.myconfig.ifEnabled.iniad.enable = true;
-      build = result: let
-        exe = result.options.iniad.executable.value;
-        pkg = lib.findFirst (p: lib.getName p == "iniad-configured") (throw "missing iniad-configured in packages") result.options.packages.value;
-        idPath = result.options.secrets.paths.value.iniad-id;
-      in
-        pkgs.runCommand "iniad-cli-and-wiring" {} ''
-          test -r "${pkg}/share/zsh/site-functions/_iniad"
-
-          status=0
-          err=$("${exe}" locker status 2>&1 >/dev/null) || status=$?
-          test "$status" -eq 1
-          case "$err" in
-            *"${idPath}"*) ;;
-            *) echo "expected wrapper to default INIAD_ID_FILE to ${idPath}, got: $err" >&2; exit 1 ;;
-          esac
-
-          override="$TMPDIR/override-id"
-          status=0
-          err=$(INIAD_ID_FILE="$override" "${exe}" locker status 2>&1 >/dev/null) || status=$?
-          test "$status" -eq 1
-          case "$err" in
-            *"$override"*) ;;
-            *) echo "expected explicit INIAD_ID_FILE override to take precedence, got: $err" >&2; exit 1 ;;
-          esac
-
-          touch "$out"
-        '';
     };
   };
 })

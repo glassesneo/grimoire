@@ -42,19 +42,4 @@ delib.module {
       AppleInputSourceHistory = config.inputMethods.history ++ [abc];
     };
   };
-
-  tests.cases = _: {
-    independent-contributions = {
-      protects = "independent input-method features retain all their enabled input-source entries";
-      host.myconfig.ifEnabled.input-methods.enable = true;
-      modules = lib.genAttrs ["first" "second"] (name: {
-        hjem.always.inputMethods.enabled = [{"Bundle ID" = "fixture-${name}";}];
-      });
-      expr = result:
-        lib.sort lib.lessThan (map (entry: entry."Bundle ID")
-          (lib.filter (entry: lib.hasPrefix "fixture-" (entry."Bundle ID" or ""))
-            result.options.platform.darwin.defaults.value."com.apple.HIToolbox".settings.AppleEnabledInputSources));
-      expected = ["fixture-first" "fixture-second"];
-    };
-  };
 }

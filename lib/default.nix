@@ -12,6 +12,7 @@ in {
   inherit (import ./rices.nix {inherit documented;}) rice;
   roles = import ./roles.nix {inherit lib documented;};
   schemeThemes = import ./scheme-themes.nix {inherit documented;};
+  typescript = import ./typescript.nix {inherit lib documented;};
 
   internal = ["assertions.guard" "documented" "internal" "library" "roles" "sources.accumulatingOption" "sources.atomicOption" "sources.isAccumulating" "sources.isAtomic"];
 }

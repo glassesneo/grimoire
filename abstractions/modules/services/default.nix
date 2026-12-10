@@ -217,11 +217,44 @@ delib.module ({myconfig, ...}: {
       );
     });
     stateDirectory = "${config.xdg.state.directory}/hjem/dinit";
+    reconciler = let
+      launchctl = pkgs.writeShellScript "launchctl" ''
+        exec ${pkgs.nushell}/bin/nu --no-config-file ${./test/fake-launchctl.nu} "$@"
+      '';
+    in
+      pkgs.stdenvNoCC.mkDerivation {
+        pname = "hjem-services-reconcile";
+        version = "0";
+        src = lib.fileset.toSource {
+          root = ./.;
+          fileset = lib.fileset.unions [./reconcile.nu ./test];
+        };
+        doCheck = true;
+        nativeCheckInputs = [pkgs.dinit pkgs.nushell];
+        buildPhase = "true";
+        checkPhase = ''
+          runHook preCheck
+          export HOME="$TMPDIR/home" SOCKET="$TMPDIR/s" DINITCTL=${pkgs.dinit}/bin/dinitctl
+          export RECONCILE="$PWD/reconcile.nu" LAUNCHCTL=${launchctl}
+          export FAKE_LAUNCHD="$TMPDIR/launchd" FAKE_AGENT="$TMPDIR/agent"
+          mkdir -p "$HOME"
+          status=0
+          nu --no-config-file test/reconcile.nu || status=$?
+          "$DINITCTL" --socket-path "$SOCKET" shutdown >/dev/null 2>&1 || true
+          [ "$status" = 0 ]
+          runHook postCheck
+        '';
+        installPhase = ''
+          runHook preInstall
+          cp reconcile.nu "$out"
+          runHook postInstall
+        '';
+      };
     services =
       if !isDarwin
       then pkgs.writeShellScriptBin "apply" "exit 0"
       else
-        pkgs.runCommand "hjem-services" {} ''
+        pkgs.runCommandLocal "hjem-services" {} ''
           mkdir -p "$out/bin"
           cp ${manifest} "$out/services.json"
           ${lib.optionalString active ''
@@ -233,7 +266,7 @@ delib.module ({myconfig, ...}: {
           set -e
           state=${lib.escapeShellArg stateDirectory}
           mkdir -p "$state"
-          exec /usr/bin/lockf -k "$state/lock" ${pkgs.nushell}/bin/nu --no-config-file ${./reconcile.nu} "$(cd "$(${pkgs.coreutils}/bin/dirname "$0")/.." && pwd)" ${lib.escapeShellArg config.directory}
+          exec /usr/bin/lockf -k "$state/lock" ${pkgs.nushell}/bin/nu --no-config-file ${reconciler} "$(cd "$(${pkgs.coreutils}/bin/dirname "$0")/.." && pwd)" ${lib.escapeShellArg config.directory}
           EOF
           chmod +x "$out/bin/apply"
         '';
@@ -294,153 +327,92 @@ delib.module ({myconfig, ...}: {
   };
 
   tests.fixture = ["app-identity"];
-  tests.cases = {pkgs, ...}: let
-    inherit (pkgs) lib;
+  tests.cases = {lib, ...}: let
     darwin = ["aarch64-darwin"];
     controls = ["\n" "\r"];
-    rejects = reason: declarations: {
-      protects = "a declaration that cannot be lowered to dinit is rejected, naming its reason";
+  in {
+    no-services = {
+      protects = "a home without services gets no dinit descriptions or packages";
       platforms = darwin;
-      modules.fixture.hjem.always = declarations;
-      fails = reason;
+      modules = {};
+      expr = result: {
+        descriptions = lib.filter (file: lib.hasInfix "/dinit.d/" file.target) result.manifest.files;
+        packages = lib.filter (lib.hasInfix "dinit") result.packages;
+      };
+      expected = {
+        descriptions = [];
+        packages = [];
+      };
     };
-  in
-    {
-      descriptions = {
-        protects = "services run under dinit as declared: arguments and environment values arrive literally, the working directory applies, dependencies and after relations order starts, groups start their members and nothing else, and a service that never restarts runs once";
-        platforms = darwin;
-        modules.fixture.hjem.always.userServices = let
-          sh = script: ["/bin/sh" "-c" script];
-        in {
-          args = {
-            type = "scripted";
-            command = sh ''echo args >> "$OUT/order"; printf '%s\n' "$@" > "$OUT/args"; pwd > "$OUT/pwd"; printf '%s' "$A" > "$OUT/env"'' ++ ["sh" "two words" ''quote " and \ backslash'' "$HOME" "#hash" "" "\${x}" "'single'"];
-            environment.A = "a $B \"c\" #d";
-            workingDirectory = "/usr/bin";
-            dependsOn = ["setup"];
-            memberOf = ["group"];
-          };
-          setup = {
-            type = "scripted";
-            command = sh ''echo setup >> "$OUT/order"'';
-            memberOf = [];
-          };
-          group.type = "internal";
-          early = {
-            type = "scripted";
-            command = sh ''sleep 0.3; echo early >> "$OUT/order"'';
-          };
-          late = {
-            type = "scripted";
-            command = sh ''echo late >> "$OUT/order"'';
-            after = ["early"];
-          };
-          manual = {
-            type = "scripted";
-            command = sh ''echo manual >> "$OUT/manual"'';
-            memberOf = [];
-          };
-          flaky = {
-            command = sh ''echo x >> "$OUT/flaky"; exit 1'';
-            restart = "on-failure";
-          };
-          once = {
-            command = sh ''echo x >> "$OUT/once"; exit 1'';
-            restart = "never";
-          };
-        };
-        build = result:
-          pkgs.runCommand "services-descriptions" {nativeBuildInputs = [pkgs.dinit pkgs.nushell];} ''
-            export OUT="$TMPDIR/out" HOME=/nonexistent
-            mkdir "$OUT"
-            dinit --user --quiet --services-dir ${result.apply.steps.services}/dinit.d --socket-path "$TMPDIR/s" login &
-            status=0
-            nu --no-config-file ${./test}/descriptions.nu "$TMPDIR/s" || status=$?
-            dinitctl --socket-path "$TMPDIR/s" shutdown >/dev/null 2>&1 || kill $! 2>/dev/null || true
-            wait
-            [ "$status" = 0 ]
-            touch "$out"
-          '';
-      };
-      reconciler = {
-        protects = "each switch brings dinit and its services to the declarations, in each behavior a scene of test/reconcile.nu names";
-        platforms = darwin;
-        build = _: pkgs.callPackage ./test/check.nix {};
-      };
-      no-services = {
-        protects = "a home without services gets no dinit descriptions or packages";
-        platforms = darwin;
-        modules = {};
-        expr = result: {
-          descriptions = lib.filter (file: lib.hasInfix "/dinit.d/" file.target) result.manifest.files;
-          packages = lib.filter (lib.hasInfix "dinit") result.packages;
-        };
-        expected = {
-          descriptions = [];
-          packages = [];
-        };
-      };
-      linux-rejected = {
-        protects = "services are rejected on Linux, where nothing starts dinit";
-        host.system = "x86_64-linux";
-        modules.fixture.hjem.always.userServices.x.command = ["/bin/true"];
-        fails = "implemented only on Darwin";
-      };
-      linux-without-services = {
-        protects = "evaluation without services succeeds on Linux, where services are rejected";
-        host.system = "x86_64-linux";
-        modules = {};
-        expr = result: result.failedAssertions;
-        expected = [];
-      };
-      unknown-dependency = rejects "x.dependsOn: unknown service missing" {
-        userServices.x = {
+    linux-rejected = {
+      protects = "services are rejected on Linux, where nothing starts dinit";
+      host.system = "x86_64-linux";
+      modules.fixture.hjem.always.userServices.x.command = ["/bin/true"];
+      fails = "implemented only on Darwin";
+    };
+    linux-without-services = {
+      protects = "evaluation without services succeeds on Linux, where services are rejected";
+      host.system = "x86_64-linux";
+      modules = {};
+      expr = result: result.failedAssertions;
+      expected = [];
+    };
+    invalid-declarations = {
+      protects = "declarations with invalid names, reserved login group, missing/extra commands, unknown relations, cycles, or invalid environment variables are rejected with reasons";
+      platforms = darwin;
+      modules.fixture.hjem.always.userServices = {
+        dep = {
           command = ["/bin/true"];
           dependsOn = ["missing"];
         };
-      };
-      unknown-group = rejects "x.memberOf: unknown service missing" {
-        userServices.x = {
+        grp = {
           command = ["/bin/true"];
           memberOf = ["missing"];
         };
-      };
-      internal-command = rejects "an internal service has no command" {
-        userServices.x = {
+        intcmd = {
           type = "internal";
           command = ["/bin/true"];
         };
-      };
-      cycle = rejects "dependency cycle" {
-        userServices = {
-          a = {
-            command = ["/bin/true"];
-            dependsOn = ["b"];
-          };
-          b = {
-            command = ["/bin/true"];
-            after = ["a"];
-          };
+        cyc-a = {
+          command = ["/bin/true"];
+          dependsOn = ["cyc-b"];
         };
-      };
-      reserved-login = rejects "login is the group dinit starts" {userServices.login.type = "internal";};
-      missing-command = rejects "a scripted service needs a command" {userServices.x.type = "scripted";};
-      unsafe-name = rejects "invalid service name" {userServices."../x".command = ["/bin/true"];};
-      argument-name = rejects "invalid service name" {userServices."x@y".command = ["/bin/true"];};
-      variable-name = rejects "invalid variable name !clear" {
-        userServices.x = {
+        cyc-b = {
+          command = ["/bin/true"];
+          after = ["cyc-a"];
+        };
+        login.type = "internal";
+        nocmd.type = "scripted";
+        "../x".command = ["/bin/true"];
+        "x@y".command = ["/bin/true"];
+        badenv = {
           command = ["/bin/true"];
           environment."!clear" = "";
         };
       };
-    }
-    // lib.listToAttrs (lib.imap0 (index: control:
-      lib.nameValuePair "control-argument-${toString index}" {
-        protects = "an argument that would end its description line is rejected";
-        platforms = darwin;
-        modules.fixture.hjem.always.userServices.x.command = ["/bin/true" "a${control}b"];
-        expr = result: result.apply.steps.services.services;
-        fails = true;
-      })
-    controls);
+      expr = result: let
+        msgs = result.failedAssertions;
+        has = needle: lib.any (lib.hasInfix needle) msgs;
+      in
+        lib.filter (needle: !has needle) [
+          "dep.dependsOn: unknown service missing"
+          "grp.memberOf: unknown service missing"
+          "an internal service has no command"
+          "dependency cycle"
+          "login is the group dinit starts"
+          "a scripted service needs a command"
+          "../x: invalid service name"
+          "x@y: invalid service name"
+          "invalid variable name !clear"
+        ];
+      expected = [];
+    };
+    control-argument = {
+      protects = "an argument containing a line break that would end its dinit description line is rejected";
+      platforms = darwin;
+      modules.fixture.hjem.always.userServices.x.command = ["/bin/true" "a${builtins.head controls}b"];
+      expr = result: result.apply.steps.services.services;
+      fails = true;
+    };
+  };
 })

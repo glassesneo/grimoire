@@ -1,21 +1,31 @@
 {
-  lib,
+  pkgs,
+  mylib,
   bun2nix,
   aiMop,
-}:
-bun2nix.mkDerivation {
-  pname = "edith";
-  version = "0";
-  src = lib.fileset.toSource {
-    root = ./.;
-    fileset = lib.fileset.unions [./package.json ./bun.lock ./src];
+}: let
+  nodeModules = mylib.typescript.nodeModules {
+    inherit bun2nix;
+    name = "edith";
+    types = ./.;
   };
-  bunDeps = bun2nix.fetchBunDeps {bunNix = ./bun.nix;};
-  buildPhase = "true";
-  installPhase = ''
-    mkdir -p "$out/lib"
-    cp -r package.json node_modules src "$out/lib/"
-    mkdir -p "$out/lib/src/ai-mop"
-    cp ${aiMop}/providers.ts "$out/lib/src/ai-mop/"
+  src = pkgs.runCommandLocal "edith-src-tree" {} ''
+    cp -r ${./src} "$out"
+    chmod -R u+w "$out"
+    mkdir "$out/ai-mop"
+    cp ${aiMop}/providers.ts "$out/ai-mop/"
   '';
-}
+  checkedSrc = mylib.typescript.checkedSource {
+    inherit pkgs src nodeModules;
+    name = "edith";
+    checkCommand = ''
+      export HOME=$TMPDIR
+      node --experimental-strip-types --disable-warning=ExperimentalWarning --test src/*.test.ts
+    '';
+  };
+in
+  pkgs.linkFarm "edith-0" {
+    "lib/package.json" = ./package.json;
+    "lib/node_modules" = "${nodeModules}/node_modules";
+    "lib/src" = checkedSrc;
+  }

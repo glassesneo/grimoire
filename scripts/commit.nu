@@ -1,10 +1,13 @@
-use ./checks.nu [changed-pins select-checks build-checks]
-
 const empty = "0000000000000000000000000000000000000000"
 
 export def main [] {
   do --capture-errors {
     cd (^git rev-parse --show-toplevel | str trim)
+    let staged = ^git diff --cached --name-only --diff-filter=ACMR -z
+      | split row (char nul)
+      | compact --empty
+    if ($staged | is-empty) { return }
+
     # `git commit <paths>` and `git commit -a` commit a temporary index.
     let index = $env.GIT_INDEX_FILE? | default (^git rev-parse --git-path index | str trim) | path expand
     let before = ^git write-tree | str trim
@@ -14,8 +17,9 @@ export def main [] {
       do {
         cd $snapshot
         # The snapshot's root is new on every commit, so a treefmt cache would
-        # never be reused.
-        ^nix fmt --no-update-lock-file -- --no-cache
+        # never be reused. Only staged files are formatted; `pre-push` runs the
+        # full repository formatting check.
+        ^treefmt --no-cache --on-unmatched=debug -- ...$staged
       }
 
       let scratch = $"($snapshot).index"
@@ -50,36 +54,7 @@ export def main [] {
         if ($written | is-not-empty) {
           $written | each {|path| $"($path)(char nul)" } | str join | ^git checkout-index --force -z --stdin
         }
-      }
-      ^git --no-pager diff --cached --stat $before --
-
-      # Git supplies an implicit empty-tree comparison on an unborn branch.
-      let changes = ^git diff --cached --name-status -z --no-renames
-        | split row (char nul)
-        | compact --empty
-        | chunks 2
-        | each {|pair|
-          let base = {status: $pair.0, path: $pair.1}
-          if $pair.0 == 'M' and $pair.1 == '.tack/pins.lock.json' {
-            let head = ^git show HEAD:.tack/pins.lock.json | complete
-            if $head.exit_code == 0 {
-              let before = $head.stdout | from json
-              let after = open ($snapshot | path join '.tack/pins.lock.json')
-              $base | insert pins (changed-pins $before $after)
-            } else {
-              $base
-            }
-          } else {
-            $base
-          }
-        }
-      do {
-        cd $snapshot
-        let system = ^nix eval --impure --raw --expr builtins.currentSystem | str trim
-        let metadata = ^nix eval --json --no-update-lock-file $"path:.#lib.checks.($system)" | from json
-        let selected = select-checks $metadata $changes
-        print $"Selected checks: ($selected | str join ', ')"
-        build-checks 'path:.' $system $selected
+        ^git --no-pager diff --cached --stat $before --
       }
     } finally {
       rm --recursive --force $snapshot $"($snapshot).index"

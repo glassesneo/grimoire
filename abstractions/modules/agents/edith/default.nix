@@ -106,13 +106,12 @@ delib.module ({
   choiceNames = lib.attrNames cfg.access ++ lib.attrNames cfg.personas;
   program = pkgs: aiMop:
     import ./package.nix {
-      inherit lib aiMop;
+      inherit pkgs mylib aiMop;
       bun2nix = inputs.bun2nix.packages.${pkgs.stdenv.hostPlatform.system}.default;
     };
   node = pkgs: [(lib.getExe pkgs.nodejs) "--experimental-strip-types" "--disable-warning=ExperimentalWarning"];
 in {
   name = "edith";
-  tests.fixture = ["ai-mop" "mcp" "secrets" "services"];
   meta.description = "Provide EDITH, an agent on pi-durable whose conversations clients such as Discord reach by address, as a resident service and as `edith dev` for trying it out.";
 
   options = {
@@ -263,51 +262,6 @@ in {
       dependsOn = config.secrets.activationServices;
       restart = "always";
       logFile = "${config.directory}/Library/Logs/edith.log";
-    };
-  };
-
-  tests.cases = {
-    pkgs,
-    typescriptCheck,
-    ...
-  }: let
-    aiMopOf = result: result.options.myconfig.ai-mop.providerSources.value;
-  in {
-    requires-secrets = {
-      protects = "enabling EDITH with a keyed provider or Discord while secrets.enable = false fails the constraint";
-      host.myconfig.ifEnabled = {
-        edith = {
-          enable = true;
-          providers = ["openrouter"];
-        };
-        secrets.enable = false;
-      };
-      fails = "edith.enable = true with keyed providers or edith.discord.enable = true requires secrets.enable = true";
-    };
-    typescript = {
-      protects = "EDITH's core, clients and tests type-check and lint against pi-durable, discord.js core and the Node.js that runs them";
-      tsRoots = ["src"];
-      build = result:
-        typescriptCheck {
-          name = "edith";
-          src = pkgs.runCommand "edith-src" {} ''
-            cp -r ${./src} "$out"
-            chmod -R u+w "$out"
-            mkdir "$out/ai-mop"
-            cp ${aiMopOf result}/providers.ts "$out/ai-mop/"
-          '';
-          types = ./.;
-        };
-    };
-    contracts = {
-      protects = "EDITH's core and clients keep each behavior their src/*.test.ts tests name";
-      tsRoots = ["src"];
-      build = result:
-        pkgs.runCommand "edith-contracts" {} ''
-          export HOME=$TMPDIR
-          ${lib.escapeShellArgs (node pkgs)} --test ${program pkgs (aiMopOf result)}/lib/src/*.test.ts
-          touch "$out"
-        '';
     };
   };
 })

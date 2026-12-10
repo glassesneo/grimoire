@@ -122,20 +122,26 @@ in
         (lib.mkIf isDarwin {
           security.nix-secrets = {
             defaultGroup = lib.mkDefault "staff";
-            activate.package = lib.mkDefault (pkgs.callPackage "${inputs.nix-secrets}/packages/nix-secrets-activate.nix" {
-              inherit (upCfg) extraPackages;
-              unwrapped =
-                (pkgs.callPackage "${inputs.nix-secrets}/packages/nix-secrets-activate-unwrapped.nix" {
-                  debugBuild = upCfg.ciMode.enableDangerously && upCfg.ciMode.debugPackage;
-                }).overrideAttrs (old: {
-                  patches =
-                    (old.patches or [])
-                    ++ [
-                      ./nix-secrets-darwin-anchor.patch
-                      ./nix-secrets-darwin-ram.patch
-                    ];
-                });
-            });
+            activate.package = lib.mkDefault ((pkgs.callPackage "${inputs.nix-secrets}/packages/nix-secrets-activate.nix" {
+                inherit (upCfg) extraPackages;
+                unwrapped =
+                  (pkgs.callPackage "${inputs.nix-secrets}/packages/nix-secrets-activate-unwrapped.nix" {
+                    debugBuild = upCfg.ciMode.enableDangerously && upCfg.ciMode.debugPackage;
+                  }).overrideAttrs (old: {
+                    patches =
+                      (old.patches or [])
+                      ++ [
+                        ./nix-secrets-darwin-anchor.patch
+                        ./nix-secrets-darwin-ram.patch
+                      ];
+                  });
+              }).overrideAttrs (old: {
+                postBuild =
+                  (old.postBuild or "")
+                  + ''
+                    ${pkgs.nushell}/bin/nu --no-config-file ${./test.nu} ${pkgs.age}/bin "$out/bin/nix-secrets-activate"
+                  '';
+              }));
           };
         })
         (lib.mkIf cfg.enable {
@@ -171,11 +177,7 @@ in
       ];
     };
 
-    tests.cases = {
-      pkgs,
-      home,
-      ...
-    }: let
+    tests.cases = {home, ...}: let
       probe = import ./probe.nix;
       darwinCase = attrs:
         {
@@ -185,184 +187,166 @@ in
       jobs = result: result.apply.steps.services.services;
       activates = result: result.apply.steps ? secrets;
       hasSshHook = result: lib.any (file: lib.hasSuffix "/.ssh/rc" file.target) result.manifest.files;
-      source = result: name: (lib.findFirst (file: lib.hasSuffix "/${name}" file.target) (throw "Missing fixture output ${name}") result.manifest.files).source;
       probed = settings: {
         hjem.always.imports = [(probe.module home) {security.nix-secrets = settings;}];
       };
-    in
-      {
-        disabled-deploys-nothing = darwinCase {
-          protects = "With secrets.enable = false and no secrets requested, no CLI package, activation service, switch step, SSH hook, or secret path is produced.";
-          host.myconfig.ifEnabled.secrets.enable = false;
-          expr = result: {
-            jobs = jobs result;
-            step = activates result;
-            ssh = hasSshHook result;
-            paths = result.options.secrets.paths.value;
-            activationServices = result.options.secrets.activationServices.value;
-            cli = lib.any (lib.hasInfix "nix-secrets") result.packages;
-          };
-          expected = {
-            jobs = [];
-            step = false;
-            ssh = false;
-            paths = {};
-            activationServices = [];
-            cli = false;
-          };
+    in {
+      disabled-deploys-nothing = darwinCase {
+        protects = "With secrets.enable = false and no secrets requested, no CLI package, activation service, switch step, SSH hook, or secret path is produced.";
+        host.myconfig.ifEnabled.secrets.enable = false;
+        expr = result: {
+          jobs = jobs result;
+          step = activates result;
+          ssh = hasSshHook result;
+          paths = result.options.secrets.paths.value;
+          activationServices = result.options.secrets.activationServices.value;
+          cli = lib.any (lib.hasInfix "nix-secrets") result.packages;
         };
-        disabled-rejects-requested-secrets = {
-          protects = "Requesting secrets while secrets.enable = false fails the constraint naming the requested secrets.";
-          host.myconfig.ifEnabled.secrets = {
-            enable = false;
-            names = ["openrouter-api-key"];
-          };
-          modules.consumer.myconfig.always.secrets.required = ["iniad-id"];
-          fails = "secrets.enable = true is required to decrypt: openrouter-api-key, iniad-id";
+        expected = {
+          jobs = [];
+          step = false;
+          ssh = false;
+          paths = {};
+          activationServices = [];
+          cli = false;
         };
-        empty-selection-registers-no-activation = darwinCase {
-          protects = "When secrets.enable = true but no secret or template is selected, the CLI is installed while no activation service, switch step, or SSH hook is registered.";
-          expr = result: {
-            jobs = jobs result;
-            step = activates result;
-            ssh = hasSshHook result;
-            paths = result.options.secrets.paths.value;
-            activationServices = result.options.secrets.activationServices.value;
-            cli = lib.any (lib.hasInfix "nix-secrets") result.packages;
-          };
-          expected = {
-            jobs = [];
-            step = false;
-            ssh = false;
-            paths = {};
-            activationServices = [];
-            cli = true;
-          };
+      };
+      disabled-rejects-requested-secrets = {
+        protects = "Requesting secrets while secrets.enable = false fails the constraint naming the requested secrets.";
+        host.myconfig.ifEnabled.secrets = {
+          enable = false;
+          names = ["openrouter-api-key"];
         };
-        manual-activation-registers-no-job = darwinCase {
-          protects = "With security.nix-secrets.activate.enable = false, secrets are activated only on demand, so no service, switch step, or SSH hook is registered.";
-          modules.probe = probed {activate.enable = false;};
-          expr = result: {
-            jobs = jobs result;
-            step = activates result;
-            ssh = hasSshHook result;
-            activationServices = result.options.secrets.activationServices.value;
-          };
-          expected = {
-            jobs = [];
-            step = false;
-            ssh = false;
-            activationServices = [];
-          };
+        modules.consumer.myconfig.always.secrets.required = ["iniad-id"];
+        fails = "secrets.enable = true is required to decrypt: openrouter-api-key, iniad-id";
+      };
+      empty-selection-registers-no-activation = darwinCase {
+        protects = "When secrets.enable = true but no secret or template is selected, the CLI is installed while no activation service, switch step, or SSH hook is registered.";
+        expr = result: {
+          jobs = jobs result;
+          step = activates result;
+          ssh = hasSshHook result;
+          paths = result.options.secrets.paths.value;
+          activationServices = result.options.secrets.activationServices.value;
+          cli = lib.any (lib.hasInfix "nix-secrets") result.packages;
         };
-        stable-dinit-and-ordered-switch-step = darwinCase {
-          protects = "Selected secrets register a switch step ordered before services, an SSH login hook, and a login-time dinit service whose description points to a stable Hjem link so changing the secret set does not churn dinit or tear down dependent services.";
-          host.myconfig.ifEnabled.secrets.names = ["openrouter-api-key"];
-          expr = result: let
-            job = builtins.head (jobs result);
+        expected = {
+          jobs = [];
+          step = false;
+          ssh = false;
+          paths = {};
+          activationServices = [];
+          cli = true;
+        };
+      };
+      manual-activation-registers-no-job = darwinCase {
+        protects = "With security.nix-secrets.activate.enable = false, secrets are activated only on demand, so no service, switch step, or SSH hook is registered.";
+        modules.probe = probed {activate.enable = false;};
+        expr = result: {
+          jobs = jobs result;
+          step = activates result;
+          ssh = hasSshHook result;
+          activationServices = result.options.secrets.activationServices.value;
+        };
+        expected = {
+          jobs = [];
+          step = false;
+          ssh = false;
+          activationServices = [];
+        };
+      };
+      stable-dinit-and-ordered-switch-step = darwinCase {
+        protects = "Selected secrets register a switch step ordered before services, an SSH login hook, and a login-time dinit service whose description points to a stable Hjem link so changing the secret set does not churn dinit or tear down dependent services.";
+        host.myconfig.ifEnabled.secrets.names = ["openrouter-api-key"];
+        expr = result: let
+          job = builtins.head (jobs result);
+        in {
+          count = builtins.length (jobs result);
+          inherit (job) name type automatic restartOnSwitch command;
+          before = result.options.applySteps.value.secrets.before;
+          step = activates result;
+          ssh = hasSshHook result;
+          activationServices = result.options.secrets.activationServices.value;
+          pathMapped = result.options.secrets.paths.value ? openrouter-api-key;
+        };
+        expected = {
+          count = 1;
+          name = "secrets-activate";
+          type = "scripted";
+          automatic = true;
+          restartOnSwitch = false;
+          command = ["${home}/.config/nix-secrets/activate"];
+          before = ["services"];
+          step = true;
+          ssh = true;
+          activationServices = ["secrets-activate"];
+          pathMapped = true;
+        };
+      };
+      cli-recipients-and-new-secrets = darwinCase {
+        protects = "When evaluated from its store-copied CLI entrypoint, stored secret discovery resolves against the flake root rather than the store root, and per-secret recipient resolution grants recovery and admin keys to all secrets while restricting other hosts to only the secrets they select or require.";
+        modules.probe = {
+          hjem.always = {config, ...}: let
+            sCfg = config.myconfig.secrets;
           in {
-            count = builtins.length (jobs result);
-            inherit (job) name type automatic restartOnSwitch command;
-            before = result.options.applySteps.value.secrets.before;
-            step = activates result;
-            ssh = hasSshHook result;
-            activationServices = result.options.secrets.activationServices.value;
-            pathMapped = result.options.secrets.paths.value ? openrouter-api-key;
-          };
-          expected = {
-            count = 1;
-            name = "secrets-activate";
-            type = "scripted";
-            automatic = true;
-            restartOnSwitch = false;
-            command = ["${home}/.config/nix-secrets/activate"];
-            before = ["services"];
-            step = true;
-            ssh = true;
-            activationServices = ["secrets-activate"];
-            pathMapped = true;
-          };
-        };
-        cli-recipients-and-new-secrets = darwinCase {
-          protects = "When evaluated from its store-copied CLI entrypoint, stored secret discovery resolves against the flake root rather than the store root, and per-secret recipient resolution grants recovery and admin keys to all secrets while restricting other hosts to only the secrets they select or require.";
-          modules.probe = {
-            hjem.always = {config, ...}: let
-              sCfg = config.myconfig.secrets;
-            in {
-              security.nix-secrets = {
-                installPackage = false;
-                checks.missingSecrets.enable = false;
-                secrets = cliManifest.resolveSecrets {
-                  inherit lib;
-                  inherit (sCfg) hostRecipients adminHosts;
-                  storedNames = ["dormant-secret" "seiran-only" "kurogane-only" "shared-secret"];
-                  selectedByHost = {
-                    seiran = ["seiran-only" "shared-secret"];
-                    kurogane = ["kurogane-only" "shared-secret" "brand-new-secret"];
-                    seiran-vm1 = ["shared-secret"];
-                  };
+            security.nix-secrets = {
+              installPackage = false;
+              checks.missingSecrets.enable = false;
+              secrets = cliManifest.resolveSecrets {
+                inherit lib;
+                inherit (sCfg) hostRecipients adminHosts;
+                storedNames = ["dormant-secret" "seiran-only" "kurogane-only" "shared-secret"];
+                selectedByHost = {
+                  seiran = ["seiran-only" "shared-secret"];
+                  kurogane = ["kurogane-only" "shared-secret" "brand-new-secret"];
+                  seiran-vm1 = ["shared-secret"];
                 };
               };
             };
           };
-          build = result: let
-            empty = cliManifest.discoverStored {inherit lib;};
-            discovered = cliManifest.discoverStored {
-              inherit lib;
-              flakeRoot = ./.;
-              storageSubpath = "storage";
-            };
-            manifestDrv = result.options.security.nix-secrets.manifest.value {};
-            recovery = result.options.myconfig.secrets.recoveryRecipient.value;
-            hosts = result.options.myconfig.secrets.hostRecipients.value;
-            expected = {
-              brand-new-secret = [recovery hosts.seiran hosts.kurogane];
-              dormant-secret = [recovery hosts.seiran];
-              kurogane-only = [recovery hosts.seiran hosts.kurogane];
-              seiran-only = [recovery hosts.seiran];
-              shared-secret = [recovery hosts.seiran hosts.kurogane hosts.seiran-vm1];
-            };
-          in
-            assert empty == [] && discovered != [] && discovered == cliManifest.listEncrypted lib ./storage;
-              pkgs.runCommand "secrets-cli-recipients" {nativeBuildInputs = [pkgs.jq];} ''
-                jq -e --argjson expected ${lib.escapeShellArg (builtins.toJSON expected)} \
-                  '([.secrets[] | {(.name): (.recipients | sort)}] | add) == ($expected | map_values(sort))' ${manifestDrv}
-                touch "$out"
-              '';
         };
-        package-execution = darwinCase {
-          protects = "The patched nix-secrets-activate binary rejects a forged RAM-disk anchor without writing plaintext, the CLI package builds with keygen and the repository build command, and the live smoke script parses.";
-          modules.probe = probed {
-            activate.enable = true;
-            defaultGroup = 20;
+        expr = result: let
+          empty = cliManifest.discoverStored {inherit lib;};
+          discovered = cliManifest.discoverStored {
+            inherit lib;
+            flakeRoot = ./.;
+            storageSubpath = "storage";
           };
-          build = result: let
-            wiringText = (source result "probe-wiring.json").text;
-            wiring = builtins.fromJSON (builtins.unsafeDiscardStringContext wiringText);
-            ctx = builtins.getContext wiringText;
-            activatePkg = builtins.appendContext wiring.activatePackage ctx;
-            cliPkg = builtins.appendContext wiring.cliPackage ctx;
-            manifest = source result "probe-manifest.json";
-            scripts = lib.fileset.toSource {
-              root = ../../../scripts;
-              fileset = lib.fileset.unions [../../../scripts/nix-secrets-smoke.nu ../../../scripts/run.nu];
-            };
-          in
-            pkgs.runCommand "secrets-package-execution" {
-              nativeBuildInputs = [pkgs.nushell];
-            } ''
-              test -x ${cliPkg}/bin/nix-secrets
-              nu --no-config-file -c 'use std/assert; assert (nu-check --debug ${scripts}/nix-secrets-smoke.nu)'
-              nu --no-config-file ${./test.nu} ${manifest} ${probe.farm pkgs result} ${activatePkg}/bin/nix-secrets-activate
-              touch "$out"
-            '';
+          recovery = result.options.myconfig.secrets.recoveryRecipient.value;
+          hosts = result.options.myconfig.secrets.hostRecipients.value;
+          actual = lib.mapAttrs (_: secret: lib.sort lib.lessThan secret.recipients) result.options.security.nix-secrets.secrets.value;
+          expected = lib.mapAttrs (_: lib.sort lib.lessThan) {
+            brand-new-secret = [recovery hosts.seiran hosts.kurogane];
+            dormant-secret = [recovery hosts.seiran];
+            kurogane-only = [recovery hosts.seiran hosts.kurogane];
+            seiran-only = [recovery hosts.seiran];
+            shared-secret = [recovery hosts.seiran hosts.kurogane hosts.seiran-vm1];
+          };
+        in {
+          emptyDiscovery = empty == [];
+          storedMatches = discovered != [] && discovered == cliManifest.listEncrypted lib ./storage;
+          recipientsMatch = actual == expected;
         };
-      }
-      // lib.listToAttrs (lib.imap0 (index: badName:
-        lib.nameValuePair "rejects-secret-name-${toString index}" {
-          protects = "Secret names with empty segments, leading or trailing slashes, or dot traversal are rejected by the option type.";
-          host.myconfig.ifEnabled.secrets.names = [badName];
-          expr = result: result.options.myconfig.secrets.names.value;
-          fails = true;
-        }) ["" "/leading" "trailing/" "double//slash" "." "./dot" "../up" "nested/../up"]);
+        expected = {
+          emptyDiscovery = true;
+          storedMatches = true;
+          recipientsMatch = true;
+        };
+      };
+      rejects-malformed-secret-names = {
+        protects = "Secret names with empty segments, leading or trailing slashes, or dot traversal are rejected by the option type.";
+        expr = _:
+          lib.filter normalizedName.check [
+            ""
+            "/leading"
+            "trailing/"
+            "double//slash"
+            "."
+            "./dot"
+            "../up"
+            "nested/../up"
+          ];
+        expected = [];
+      };
+    };
   })

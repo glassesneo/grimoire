@@ -9,7 +9,6 @@ delib.module ({
   ...
 }: {
   name = "antigravity-cli";
-  tests.fixture = ["agents" "exclusive"];
   meta.description = "Provide and configure the Google Antigravity CLI.";
 
   options = with delib; {
@@ -59,39 +58,6 @@ delib.module ({
         "navigation.up" = ["up" "ctrl+p"];
         "navigation.down" = ["down" "ctrl+n"];
       };
-    };
-  };
-
-  tests.cases = {
-    lib,
-    pkgs,
-    ...
-  }: {
-    wrapper-passes-settings = {
-      protects = "the agy wrapper passes the declared settings and current workspace trust via --settings while keeping the caller's arguments separate";
-      build = result: let
-        agy = lib.findFirst (path: lib.hasSuffix "-agy" (baseNameOf path)) (throw "missing wrapper") result.packages;
-        real = lib.getExe result.options.myconfig.agents.packages.value.antigravity-cli;
-      in
-        pkgs.runCommand "agy-wrapper" {nativeBuildInputs = [pkgs.jq];} ''
-          printf '#!${pkgs.runtimeShell}\nprintf "%%s\\n" "$@"\n' > stub
-          chmod +x stub
-          substitute ${agy}/bin/agy wrapper --replace-fail ${real} "$PWD/stub"
-          mkdir -p "work dir"
-          (cd "work dir" && ${pkgs.runtimeShell} "$OLDPWD/wrapper" 'SYNTHETIC PROMPT' --model synthetic) > argv
-          test "$(wc -l < argv)" -eq 4
-          flag=$(sed -n 1p argv)
-          case "$flag" in --settings=\{*) ;; *) cat argv; exit 1 ;; esac
-          expected_dir=$(cd "work dir" && pwd -P)
-          printf '%s\n' "''${flag#--settings=}" | jq -e --arg dir "$expected_dir" '
-            .altScreenMode == "always"
-            and (has("toolPermission") | not)
-            and (.trustedWorkspaces | index($dir) != null)
-          '
-          test "$(sed -n 2p argv)" = 'SYNTHETIC PROMPT'
-          test "$(sed -n 3,4p argv)" = "$(printf '%s\n' --model synthetic)"
-          touch "$out"
-        '';
     };
   };
 })

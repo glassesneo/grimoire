@@ -3,6 +3,9 @@
   inputs,
   system,
 }: let
+  fakeTreefmt = pkgs.writeShellScriptBin "treefmt" ''
+    exec ${pkgs.nushell}/bin/nu --no-config-file ${./fake-nix.nu} treefmt "$@"
+  '';
   fakeNix = pkgs.writeShellScriptBin "nix" ''
     exec ${pkgs.nushell}/bin/nu --no-config-file ${./fake-nix.nu} "$@"
   '';
@@ -28,14 +31,15 @@
         nix-fast-build = fakeFastBuild;
         git = fakeGit;
       };
+    formatter = fakeTreefmt;
     inherit (inputs) git-hooks;
     inherit system;
     src = ../..;
   };
 in {
-  protects = "the commit hook keeps pending work out of the snapshot, refuses fixes that would overwrite it, stages fixes, rejects a commit whose checks fail or go unreported, and the push gate builds every check of each sent tree";
+  protects = "the commit hook formats only staged files in an isolated snapshot, refuses fixes that would overwrite pending work, stages fixes, and the push gate builds every check of each sent tree and rejects missing or failing builds";
   check =
-    pkgs.runCommand "commit-hook" {
+    pkgs.runCommandLocal "commit-hook" {
       nativeBuildInputs = [pkgs.git pkgs.nushell];
     } ''
       export HOME="$TMPDIR/home"

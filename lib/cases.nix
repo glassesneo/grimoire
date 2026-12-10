@@ -47,7 +47,7 @@ in {
   in
     if failures == {}
     then
-      pkgs.runCommand "${name}-check" {
+      pkgs.runCommandLocal "${name}-check" {
         builds = lib.mapAttrsToList (_: case: case.build) (lib.filterAttrs (_: case: case ? build) cases);
       } ''
         mkdir "$out"

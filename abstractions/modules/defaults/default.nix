@@ -173,104 +173,119 @@ delib.module {
         onChange.restartProcesses = ["Dock"];
       };
     };
-    rejects = reason: declarations: {
-      protects = "a declaration that cannot be lowered safely is rejected, naming its reason";
+  in {
+    lowering = {
+      protects = "declared settings lower to plist values that parse back to them, and service names to restart actions";
       platforms = darwin;
-      modules.fixture.hjem.always = declarations;
-      fails = reason;
+      modules = good;
+      expr = result: let
+        domains = lib.listToAttrs (map (entry: lib.nameValuePair entry.domain entry) result.apply.steps.defaults.domains);
+        app = domains."com.example.app";
+        values = lib.listToAttrs (map (leaf: lib.nameValuePair (lib.concatStringsSep "/" leaf.path) leaf.xml) app.values);
+      in {
+        paths = map (leaf: leaf.path) app.values;
+        xml = {
+          flag = lib.hasInfix "<true/>" values.flag;
+          count = lib.hasInfix "<integer>-1</integer>" values.count;
+          ratio = lib.hasInfix "<real>0.30000000000000004</real>" values.ratio;
+          tiny = lib.hasInfix "<real>1e-07</real>" values.tiny;
+          blob = lib.hasInfix "<data>aGk=</data>" values.blob;
+          nested = lib.hasInfix "<string>&lt;value&gt;</string>" values."A&B/nested";
+        };
+        inherit (app) actions;
+        globalActions = domains.NSGlobalDomain.actions;
+      };
+      expected = {
+        paths = [["A&B" "deeper" "leaf"] ["A&B" "nested"] ["blob"] ["count"] ["flag"] ["other"] ["ratio"] ["tiny"]];
+        xml = {
+          flag = true;
+          count = true;
+          ratio = true;
+          tiny = true;
+          blob = true;
+          nested = true;
+        };
+        actions = [
+          {
+            kind = "process";
+            target = "Dock";
+          }
+          {
+            kind = "process";
+            target = "Finder";
+          }
+          {
+            kind = "activateSettings";
+            target = "";
+          }
+          {
+            kind = "service";
+            target = "tool";
+          }
+        ];
+        globalActions = [];
+      };
     };
-  in
-    {
-      lowering = {
-        protects = "declared settings lower to plist values that parse back to them, and service names to restart actions";
-        platforms = darwin;
-        modules = good;
-        expr = result: let
-          domains = lib.listToAttrs (map (entry: lib.nameValuePair entry.domain entry) result.apply.steps.defaults.domains);
-          app = domains."com.example.app";
-          values = lib.listToAttrs (map (leaf: lib.nameValuePair (lib.concatStringsSep "/" leaf.path) leaf.xml) app.values);
-        in {
-          paths = map (leaf: leaf.path) app.values;
-          xml = {
-            flag = lib.hasInfix "<true/>" values.flag;
-            count = lib.hasInfix "<integer>-1</integer>" values.count;
-            ratio = lib.hasInfix "<real>0.30000000000000004</real>" values.ratio;
-            tiny = lib.hasInfix "<real>1e-07</real>" values.tiny;
-            blob = lib.hasInfix "<data>aGk=</data>" values.blob;
-            nested = lib.hasInfix "<string>&lt;value&gt;</string>" values."A&B/nested";
-          };
-          inherit (app) actions;
-          globalActions = domains.NSGlobalDomain.actions;
-        };
-        expected = {
-          paths = [["A&B" "deeper" "leaf"] ["A&B" "nested"] ["blob"] ["count"] ["flag"] ["other"] ["ratio"] ["tiny"]];
-          xml = {
-            flag = true;
-            count = true;
-            ratio = true;
-            tiny = true;
-            blob = true;
-            nested = true;
-          };
-          actions = [
-            {
-              kind = "process";
-              target = "Dock";
-            }
-            {
-              kind = "process";
-              target = "Finder";
-            }
-            {
-              kind = "activateSettings";
-              target = "";
-            }
-            {
-              kind = "service";
-              target = "tool";
-            }
-          ];
-          globalActions = [];
-        };
+    linux-ignored = {
+      protects = "Darwin defaults declarations are ignored on Linux";
+      host.system = "x86_64-linux";
+      modules.fixture.hjem.always = settings "com.example" {ratio = 0.5;};
+      expr = result: {
+        inherit (result) failedAssertions;
+        inherit (result.apply.steps.defaults) domains;
       };
-      linux-ignored = {
-        protects = "Darwin defaults declarations are ignored on Linux";
-        host.system = "x86_64-linux";
-        modules.fixture.hjem.always = settings "com.example" {ratio = 0.5;};
-        expr = result: {
-          inherit (result) failedAssertions;
-          inherit (result.apply.steps.defaults) domains;
-        };
-        expected = {
-          failedAssertions = [];
-          domains = [];
-        };
+      expected = {
+        failedAssertions = [];
+        domains = [];
       };
-      infinite-float = rejects "unsupported plist value" (settings "com.example" {ratio = inf;});
-      nan-in-list = rejects "unsupported plist value" (settings "com.example" {list = [{nested = inf - inf;}];});
-      null-value = rejects "unsupported plist value" (settings "com.example" {missing = null;});
-      nested-infinite-float = rejects "unsupported plist value" (settings "com.example" {outer.ratio = -inf;});
-      control-key = rejects "invalid key" (settings "com.example" {"bad${builtins.head controls}" = "value";});
-      empty-key = rejects "invalid key" (settings "com.example" {"" = "value";});
-      nested-empty-key = rejects "invalid key" (settings "com.example" {outer."" = "value";});
-      relative-domain = rejects "invalid domain name" (settings "../escape" {key = "value";});
-      option-domain = rejects "invalid domain name" (settings "-g" {key = "value";});
-      duplicate-domain = rejects "duplicate domain ignoring case" {
-        platform.darwin.defaults = {
-          "com.example".settings.a = "a";
-          "Com.Example".settings.b = "b";
-        };
-      };
-      unknown-service = rejects "unknown service missing" {
-        platform.darwin.defaults."com.example".onChange.restartServices = ["missing"];
-      };
-      internal-service = rejects "group is an internal service" {
+    };
+    invalid-declarations = {
+      protects = "declarations with unsupported plist values, control characters, empty keys, invalid or case-colliding domains, or unknown/internal restart services are rejected with reasons";
+      platforms = darwin;
+      modules.fixture.hjem.always = {
         userServices.group.type = "internal";
-        platform.darwin.defaults."com.example".onChange.restartServices = ["group"];
+        platform.darwin.defaults = {
+          "com.example.values".settings = {
+            ratio = inf;
+            list = [{nested = inf - inf;}];
+            missing = null;
+            outer = {
+              ratio = -inf;
+              "" = "value";
+            };
+            "bad${builtins.head controls}" = "value";
+            "" = "value";
+            ctrl0 = [(builtins.elemAt controls 0)];
+            ctrl1 = [(builtins.elemAt controls 1)];
+          };
+          "../escape".settings.key = "value";
+          "-g".settings.key = "value";
+          "com.example.dup".settings.a = "a";
+          "Com.Example.Dup".settings.b = "b";
+          "com.example.svc".onChange.restartServices = ["missing" "group"];
+        };
       };
-    }
-    // lib.listToAttrs (lib.imap0 (index: control:
-      lib.nameValuePair "control-value-${toString index}"
-      (rejects "XML control characters" (settings "com.example" {key = [control];})))
-    controls);
+      expr = result: let
+        msgs = result.failedAssertions;
+        has = needle: lib.any (lib.hasInfix needle) msgs;
+      in
+        lib.filter (needle: !has needle) [
+          ''com.example.values ["ratio"]: unsupported plist value''
+          ''com.example.values ["list"]: unsupported plist value''
+          ''com.example.values ["missing"]: unsupported plist value''
+          ''com.example.values ["outer","ratio"]: unsupported plist value''
+          ''com.example.values: invalid key in ["outer",""]''
+          ''com.example.values: invalid key in [""]''
+          ''com.example.values: invalid key in ["bad\u0001"]''
+          ''com.example.values ["ctrl0"]: XML control characters''
+          ''com.example.values ["ctrl1"]: XML control characters''
+          "../escape: invalid domain name"
+          "-g: invalid domain name"
+          "duplicate domain ignoring case"
+          "unknown service missing"
+          "group is an internal service"
+        ];
+      expected = [];
+    };
+  };
 }

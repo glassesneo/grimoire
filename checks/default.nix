@@ -12,14 +12,8 @@
 }: let
   inherit (pkgs) lib;
   home = "/tmp/module-tests";
-  oxlintConfig = ../.oxlintrc.json;
   moduleTestInfo = configuration.config.moduleTestInfo {
-    inherit pkgs system home oxlintConfig;
-    typescriptCheck = import ../lib/typescript-check.nix {
-      inherit pkgs oxlintConfig;
-      bun2nix = inputs.bun2nix.packages.${system}.default;
-    };
-    root = ../.;
+    inherit pkgs system home;
   };
   bunPins = import ../lib/bun-pins.nix {inherit lib;};
   bunManifestsRaw =
@@ -34,18 +28,6 @@
       root = ../.;
       manifests = bunManifestsRaw;
     }).byPath;
-  bunDefiners = lib.attrNames (lib.filterAttrs (_: module: lib.elem "bun" module.fixture) moduleTestInfo);
-  affectsBun = name:
-    name
-    == "bun"
-    || lib.elem name bunDefiners
-    || lib.any (definer: lib.elem name moduleTestInfo.${definer}.fixture) bunDefiners;
-  effectiveModuleInfo = lib.mapAttrs (name: module:
-    module
-    // {
-      affectedChecks = lib.sort lib.lessThan (lib.unique (module.affectedChecks ++ lib.optional (affectsBun name) "bun-lock"));
-    })
-  moduleTestInfo;
   directoriesOf = root: lib.filterAttrs (name: type: type == "directory" && builtins.pathExists (root + "/${name}/default.nix")) (builtins.readDir root);
   cases = import ../lib/cases.nix {inherit lib;};
   checkOf = name: descriptor:
@@ -93,6 +75,10 @@
       })
   hosts;
   hostChecks = lib.concatMapAttrs (_: checks: checks) hostCheckSets;
+  pinsValid = import ../lib/pins.nix {inherit lib;} {
+    pinsToml = lib.importTOML ../.tack/pins.toml;
+    moduleNames = builtins.attrNames moduleTestInfo;
+  };
   discovered = import ../lib/checks.nix {inherit lib;} {
     inherit moduleChecks system;
     descriptors = descriptorsOf ./.;
@@ -100,43 +86,14 @@
     extraChecks =
       {
         inherit formatting;
-        outputs = builtins.seq (builtins.toJSON pinChecks) (evaluated "outputs" (builtins.attrValues outputs.packages ++ builtins.attrValues outputs.devShells ++ [outputs.formatter]));
+        outputs = builtins.seq pinsValid (evaluated "outputs" (builtins.attrValues outputs.packages ++ builtins.attrValues outputs.devShells ++ [outputs.formatter]));
       }
       // hostChecks;
-  };
-  pinChecks = import ../lib/pins.nix {inherit lib;} {
-    pinsToml = lib.importTOML ../.tack/pins.toml;
-    moduleTestInfo = effectiveModuleInfo;
-    inherit (discovered) checkNames;
   };
 in {
   inherit (discovered) checks;
   inherit bunManifests;
   metadata = {
-    moduleRoots =
-      lib.mapAttrsToList (name: module: {
-        inherit name;
-        inherit (module) directory affectedChecks;
-      })
-      effectiveModuleInfo;
-    directoryChecks =
-      map (name: {
-        inherit name;
-        directory = "checks/${name}";
-      })
-      discovered.directoryNames
-      ++ map (name: {
-        inherit name;
-        directory = "tests/${name}";
-      })
-      discovered.testNames;
-    hostChecks = lib.concatLists (lib.mapAttrsToList (name: checks:
-      map (check: {
-        name = check;
-        directory = hostDirectory name;
-      }) (builtins.attrNames checks))
-    hostCheckSets);
     inherit (discovered) checkNames;
-    inherit pinChecks;
   };
 }

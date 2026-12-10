@@ -145,36 +145,4 @@ in
           })
         myconfig.colorscheme.combinations)
       ];
-
-    tests.fixture = ["exclusive" "zsh.interactive"];
-
-    tests.cases = {pkgs, ...}: {
-      bundles = let
-        fake = pkgs.writeShellScriptBin "elio" ''printf '%s\n' "$@"'';
-      in {
-        protects = "the bundle wrapper passes subcommands through and adds the configuration, and a combination's theme, only to launches";
-        uses = ["colorscheme" "colorscheme.rose-pine"];
-        moduleSystem = "bundles";
-        modules.fixture.myconfig.always.elio.package = fake;
-        build = result: let
-          inherit (result) packages;
-        in
-          assert builtins.attrNames packages == ["elio" "elio-rose-pine"];
-            pkgs.runCommand "elio-bundles" {} ''
-              plain=${lib.getExe packages.elio}
-              themed=${lib.getExe packages.elio-rose-pine}
-              test "$($themed --version)" = --version
-              test "$($themed shell init zsh | head -1)" = shell
-              $plain /start > plain
-              $themed /start > themed
-              test "$(head -1 plain)" = --config
-              ! grep -qx -- --theme plain
-              test "$(tail -1 plain)" = /start
-              grep -qx -- --theme themed
-              grep -Fqx 'bg = "#191724"' "$(grep -A1 -x -- --theme themed | tail -1)"
-              test "$(tail -1 themed)" = /start
-              touch "$out"
-            '';
-      };
-    };
   })

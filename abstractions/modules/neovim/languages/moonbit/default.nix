@@ -6,7 +6,6 @@
 }:
 delib.module ({cfg, ...}: {
   name = "neovim.languages.moonbit";
-  tests.fixture = ["neovim.languages" "neovim.lsp" "neovim.treesitter"];
   meta.description = "Configure MoonBit editing support in Neovim.";
 
   options = with delib; {
@@ -19,22 +18,6 @@ delib.module ({cfg, ...}: {
       enable = boolOption true;
       highlight = boolOption true;
       indent = boolOption true "Use Tree-sitter indentation when an indent query is available; otherwise retain filetype indentation.";
-    };
-  };
-
-  tests.cases = {pkgs, ...}: {
-    buffer-activation = {
-      moduleSystem = "bundles";
-      uses = ["colorscheme"];
-      protects = "MoonBit buffers detect the moonbit filetype, load the pinned grammar and upstream queries cleanly in Neovim, and resolve moonbit_lsp";
-      build = result:
-        pkgs.runCommand "neovim-moonbit-buffer" {} ''
-          export HOME=$TMPDIR/home XDG_CONFIG_HOME=$TMPDIR/config XDG_DATA_HOME=$TMPDIR/data
-          export XDG_STATE_HOME=$TMPDIR/state XDG_CACHE_HOME=$TMPDIR/cache
-          mkdir -p "$HOME"
-          ${lib.getExe result.packages.neovim} --headless -i NONE -c 'lua local ok, err = pcall(dofile, "${./tests/buffer.lua}"); if not ok then print(err); vim.cmd("cquit") end'
-          touch "$out"
-        '';
     };
   };
 

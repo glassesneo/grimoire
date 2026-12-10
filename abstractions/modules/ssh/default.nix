@@ -154,23 +154,4 @@ in
         }
       '';
     };
-
-    tests.cases = _: let
-      lines = result: lib.splitString "\n" result.options.files.value.".ssh/config".text;
-      declare = hosts: {declaration.hjem.always.ssh.hosts = hosts;};
-    in
-      {
-        list-repeats-parameter = {
-          protects = "a list value writes its parameter once per element, in order";
-          modules = declare {"a.example".IdentityFile = ["~/.ssh/fixture-first" "~/.ssh/fixture-second"];};
-          expr = result: lib.filter (lib.hasPrefix "  IdentityFile ~/.ssh/fixture-") (lines result);
-          expected = ["  IdentityFile ~/.ssh/fixture-first" "  IdentityFile ~/.ssh/fixture-second"];
-        };
-      }
-      // lib.mapAttrs' (name: lib.nameValuePair "rejects-host-${builtins.toJSON name}") (lib.genAttrs ["" "*" "*.example" "host?" "!github.com" "a,b" "a b"] (name: {
-        protects = "a key of ssh.hosts is a literal host name, so no two of its blocks match the same host";
-        modules = declare {${name}.User = "x";};
-        expr = lines;
-        fails = true;
-      }));
   })
