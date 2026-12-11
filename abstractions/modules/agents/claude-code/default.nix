@@ -62,6 +62,8 @@ delib.module ({
         autoMemoryEnabled = false;
         tui = "fullscreen";
         disableClaudeAiConnectors = true;
+        syncClaudeAiSkills = false;
+        syncClaudeAiPlugins = false;
         permissions.defaultMode =
           if cfg.unattended
           then "bypassPermissions"
