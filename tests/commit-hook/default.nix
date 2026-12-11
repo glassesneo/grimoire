@@ -23,7 +23,7 @@
     fi
     exec ${pkgs.git}/bin/git "$@"
   '';
-  hooks = import ../../git-hooks.nix {
+  hooks = import ../../scripts/git-hooks.nix {
     pkgs =
       pkgs
       // {
@@ -34,7 +34,6 @@
     formatter = fakeTreefmt;
     inherit (inputs) git-hooks;
     inherit system;
-    src = ../..;
   };
 in {
   protects = "the commit hook formats only staged files in an isolated snapshot, refuses fixes that would overwrite pending work, stages fixes, and the push gate builds every check of each sent tree and rejects missing or failing builds";

@@ -130,41 +130,7 @@
 
     perSystem = forAllSystems (system: let
       pkgs = nixpkgs.legacyPackages.${system};
-      treefmt = treefmt-nix.lib.evalModule pkgs {
-        projectRootFile = "flake.nix";
-        settings.global.excludes = ["**/bun.nix" ".tack/default.nix"];
-        programs = {
-          alejandra.enable = true;
-          deadnix.enable = true;
-          statix = {
-            enable = true;
-            disabled-lints = ["repeated_keys"];
-          };
-          # Bun rewrites package.json.
-          oxfmt = {
-            enable = true;
-            includes = ["*.ts" "*.tsx" "*.js" "*.jsx" "*.mjs" "*.cjs"];
-          };
-          just = {
-            enable = true;
-            indentation = "  ";
-          };
-        };
-        # Lint fixes run before alejandra, which formats their rewrites.
-        settings.formatter.statix.priority = 1;
-        settings.formatter.deadnix.priority = 2;
-        settings.formatter.alejandra.priority = 3;
-        settings.formatter.crystal = {
-          command = "${pkgs.crystal}/bin/crystal";
-          options = ["tool" "format"];
-          includes = ["*.cr"];
-        };
-        settings.formatter.luafmt = {
-          command = "${pkgs.emmylua-formatter}/bin/luafmt";
-          options = ["--write"];
-          includes = ["*.lua"];
-        };
-      };
+      treefmt = import ./treefmt.nix {inherit pkgs treefmt-nix;};
       publishedBundles =
         (configuration.genSystem {
           moduleSystem = "bundles";
@@ -180,8 +146,8 @@
         formatting = treefmt.config.build.check self;
         outputs = {
           packages = self.packages.${system};
-          devShells = self.devShells.${system};
           formatter = self.formatter.${system};
+          shell = import ./shell.nix {inherit system inputs;};
         };
         hosts =
           lib.mapAttrs (hostName: host: {
@@ -190,43 +156,11 @@
           })
           (lib.filterAttrs (_: host: host.system == system) hosts);
       };
-      commitHooks = import ./git-hooks.nix {
-        inherit pkgs system;
-        inherit (inputs) git-hooks;
-        formatter = treefmt.config.build.wrapper;
-        src = self;
-      };
     in {
       packages =
         if packageCollisions != []
         then throw "Published bundles collide with existing packages: ${lib.concatStringsSep ", " packageCollisions}"
         else existingPackages // publishedBundles;
-
-      devShells.default = pkgs.mkShellNoCC {
-        packages = [
-          pkgs.just
-          pkgs.nix-fast-build
-          inputs.tack.packages.${system}.default
-          pkgs.alejandra
-          pkgs.deadnix
-          pkgs.statix
-          pkgs.nushell
-          pkgs.bun
-          pkgs.oxfmt
-          pkgs.oxlint
-          pkgs.tsgolint
-          pkgs.vtsls
-          inputs.bun2nix.packages.${system}.default
-          pkgs.emmylua-ls
-          pkgs.emmylua-check
-          pkgs.emmylua-formatter
-          pkgs.crystal
-          pkgs.crystalline
-          pkgs.clang-tools
-          self.packages.${system}.hjem
-        ];
-        inherit (commitHooks) shellHook;
-      };
 
       formatter = treefmt.config.build.wrapper;
       inherit checkOutputs;
@@ -234,7 +168,6 @@
     });
   in {
     packages = lib.mapAttrs (_: outputs: outputs.packages) perSystem;
-    devShells = lib.mapAttrs (_: outputs: outputs.devShells) perSystem;
     formatter = lib.mapAttrs (_: outputs: outputs.formatter) perSystem;
     checks = lib.mapAttrs (_: outputs: outputs.checks) perSystem;
     lib.bun = lib.mapAttrs (_: outputs: outputs.checkOutputs.bunManifests) perSystem;

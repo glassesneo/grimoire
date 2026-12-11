@@ -5,13 +5,12 @@
   git-hooks,
   formatter,
   system,
-  src,
 }: let
   inherit (pkgs) lib;
   # Only the scripts the hooks run, so editing another script keeps the hooks.
   scripts = lib.fileset.toSource {
-    root = ./scripts;
-    fileset = lib.fileset.unions [./scripts/commit.nu ./scripts/checks.nu ./scripts/pre-push.nu ./scripts/run.nu ./scripts/gate.nu];
+    root = ./.;
+    fileset = lib.fileset.unions [./commit.nu ./checks.nu ./pre-push.nu ./run.nu ./gate.nu];
   };
   runner = pkgs.writeShellApplication {
     name = "repository-hook";
@@ -21,7 +20,8 @@
     '';
   };
   hooks = git-hooks.lib.${system}.run {
-    inherit src;
+    # Only `run`'s own check derivation, which nothing here builds, reads `src`.
+    src = scripts;
     package = pkgs.prek;
     install.enable = false;
     hooks.repository = {

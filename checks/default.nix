@@ -86,7 +86,7 @@
     extraChecks =
       {
         inherit formatting;
-        outputs = builtins.seq pinsValid (evaluated "outputs" (builtins.attrValues outputs.packages ++ builtins.attrValues outputs.devShells ++ [outputs.formatter]));
+        outputs = builtins.seq pinsValid (evaluated "outputs" (builtins.attrValues outputs.packages ++ [outputs.formatter outputs.shell]));
       }
       // hostChecks;
   };

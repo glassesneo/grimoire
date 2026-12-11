@@ -4,7 +4,7 @@ Grimoire uses Denix's rewrite branch as its foundation. The notation and behavio
 
 ## Composition
 
-`flake.nix` is the composition root. It loads inputs from `.tack`, loads adapters and extensions, discovers Denix abstractions, passes `lib/` to them as `mylib`, and publishes configurations, checks, formatting, and the development shell.
+`flake.nix` is the composition root. It loads inputs from `.tack`, loads adapters and extensions, discovers Denix abstractions, passes `lib/` to them as `mylib`, and publishes configurations, checks, and formatting.
 
 `.tack/pins.toml` declares external dependencies and `.tack/pins.lock.json` locks them, managed with `tack` from the development shell and passed to abstractions as `inputs` (with pin metadata on `inputs._meta`). Dependencies of the composition and its mechanisms sit in the `core` group (or as top-level `follows` aliases); a dependency that one module uses sits in a group named after that module (or ungrouped under the module's own name when the pin and module share a name), and another module that needs it receives it through the owner's options, as `casks.packages` provides casks. Flake pins follow the repository's `nixpkgs` through `[all_follow]` unless a pin sets `exclude_follow` to keep upstream binary-cache substitutes usable.
 
@@ -111,7 +111,9 @@ The index below names each mechanism; its option descriptions, documented functi
 - `lib/documented.nix`: `mylib.documented` and the listing of library functions, which rejects an undocumented one.
 - `lib/authoring.nix`: live authoring queries (`just modules`, `just reference`, and `just options`), rendered from declarations without generating a host configuration.
 - `abstractions/modules/bun/`, `lib/bun-pins.nix`, and `scripts/bun.nu`: npm dependencies of a Bun project pinned for Nix in a `bun.nix` generated from its `bun.lock`, with dependency versions derived from Nix values declared in `myconfig.bun.manifests`, aligned by `just bun align`, and verified by `checks/bun-lock`.
-- `git-hooks.nix`: development-shell installation of commit and push gates. `scripts/commit.nu` formats staged files in an isolated snapshot using the built `treefmt` wrapper; `scripts/pre-push.nu` verifies outgoing tip trees with the full gate of `scripts/gate.nu` (`scripts/checks.nu`).
+- `shell.nix`: the development shell, built from the `.tack` inputs without the composition, so its tools stay available while an abstraction fails to evaluate. `flake.nix` evaluates it in the `outputs` check.
+- `treefmt.nix`: the formatter configuration shared by `nix fmt`, the `formatting` check, and the commit hook.
+- `scripts/git-hooks.nix`: development-shell installation of commit and push gates. `scripts/commit.nu` formats staged files in an isolated snapshot using the built `treefmt` wrapper; `scripts/pre-push.nu` verifies outgoing tip trees with the full gate of `scripts/gate.nu` (`scripts/checks.nu`).
 
 ## Validation boundary
 
@@ -119,7 +121,7 @@ Nix builds are atomic: a build failure surfaces a defect before anything activat
 
 1. **Build-time package verification (`checkPhase` / `doInstallCheck`).** Code this repository writes or patches inside a feature module—TypeScript, Crystal, Lua, Objective-C tools, Nushell reconcilers/helpers, and patched binaries—verifies itself (type-checking, linting, unit or contract tests) inside the derivation that produces it, not as a separate `flake.checks` derivation. It runs when that artifact is built and is cached with the artifact.
 2. **Flake checks (`checks.<system>`, run by `just check-full` and `pre-push`).** Reserved for what a single host's local build cannot safely catch:
-   - evaluation and assertions of every published host configuration (`host-*-hjem`, `host-*-darwin`) and published outputs (`outputs`), without building feature packages;
+   - evaluation and assertions of every published host configuration (`host-*-hjem`, `host-*-darwin`) and published outputs and the development shell (`outputs`), without building feature packages;
    - repository-wide integrity under `checks/` and `formatting` (formatting, `bun.nix` freshness, authoring reference rendering, pin ownership);
    - repository mechanisms under `tests/` (adapters, extensions, `lib/`, and operator scripts);
    - shared capability module invariants (`tests.cases`) that no published host trips, such as conflicting definers or lowering rejections, kept as lightweight pure-evaluation checks.

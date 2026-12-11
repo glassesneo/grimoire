@@ -31,7 +31,7 @@ This file owns the agent rules no other document covers and summarizes the conce
 
 For repository changes:
 
-1. Work inside `nix develop`, which also installs the Git hooks. Stage new files before flake evaluation; flakes read Git-tracked files.
+1. Work inside the development shell of `shell.nix`, loaded by direnv or `nix develop -f shell.nix`, which also installs the Git hooks. Stage new files before flake evaluation; flakes read Git-tracked files.
 2. Run `nix fmt`, then the narrowest relevant check: `nix build .#checks.<system>.<name>` for `tests/<name>` or `checks/<name>`, the `module-<name>` check for a module's tests, or the `host-<name>-hjem` and `host-<name>-darwin` checks for a host.
 3. When adding or changing a test case, confirm that it fails against an implementation that violates the statement it covers, such as the code before a fix or a deliberate breakage restored afterwards, and report the result.
 4. Before completion, run `just check-full`, the full gate that `pre-push` runs on outgoing tip trees (`pre-commit` formats staged files only). When changing repository-written code covered by a package `checkPhase`, also build the affected package or host (`just hjem build` / `just darwin build`). The hooks are local gates: do not bypass them with `--no-verify`.
