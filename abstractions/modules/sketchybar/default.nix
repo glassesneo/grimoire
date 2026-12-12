@@ -99,8 +99,8 @@ in
               options = {
                 file = strOption "${myconfig.xdg.config}/sketchybar/quotes.txt" "Absolute path to a newline-delimited quote file; when missing or empty, the widget stays hidden.";
                 display = strOption "1" "SketchyBar display selector for the quote widget.";
-                maxChars = intOption 32 "Maximum visible characters before horizontal scrolling.";
-                scrollDuration = intOption 420 "Scroll cycle duration in ticks; larger values scroll slower.";
+                maxWidth = intOption 48 "Maximum visible width before horizontal scrolling in half-width column units (CJK characters count as 2).";
+                scrollSpeed = floatOption 8.0 "Horizontal scroll speed in half-width columns per second.";
                 popupWidth = intOption 48 "Maximum visual width per line in the hover popup in half-width column units (CJK characters count as 2).";
                 hoverDelay = floatOption 0.5 "Delay in seconds before hovering opens the full-text popup.";
                 intervalMinutes = intOption 15 "Interval in minutes between periodic quote reveals, aligned to :00.";
@@ -110,7 +110,8 @@ in
             media = submoduleOption {
               options = {
                 display = strOption "1" "SketchyBar display selector for the media widget.";
-                maxChars = intOption 28 "Maximum visible characters before horizontal scrolling.";
+                maxWidth = intOption 36 "Maximum visible width before horizontal scrolling in half-width column units (CJK characters count as 2).";
+                scrollSpeed = floatOption 10.0 "Horizontal scroll speed in half-width columns per second.";
                 hoverDelay = floatOption 0.5 "Delay in seconds before hovering opens the artwork popup.";
               };
             } {};
@@ -150,12 +151,12 @@ in
         message = "sketchybar.widgets.quote.file must be an absolute path";
       }
       {
-        assertion = cfg.widgets.quote.maxChars > 0;
-        message = "sketchybar.widgets.quote.maxChars must be positive";
+        assertion = cfg.widgets.quote.maxWidth > 0;
+        message = "sketchybar.widgets.quote.maxWidth must be positive";
       }
       {
-        assertion = cfg.widgets.quote.scrollDuration > 0;
-        message = "sketchybar.widgets.quote.scrollDuration must be positive";
+        assertion = cfg.widgets.quote.scrollSpeed > 0;
+        message = "sketchybar.widgets.quote.scrollSpeed must be positive";
       }
       {
         assertion = cfg.widgets.quote.popupWidth > 0;
@@ -174,8 +175,12 @@ in
         message = "sketchybar.widgets.quote.displaySeconds must be positive";
       }
       {
-        assertion = cfg.widgets.media.maxChars > 0;
-        message = "sketchybar.widgets.media.maxChars must be positive";
+        assertion = cfg.widgets.media.maxWidth > 0;
+        message = "sketchybar.widgets.media.maxWidth must be positive";
+      }
+      {
+        assertion = cfg.widgets.media.scrollSpeed > 0;
+        message = "sketchybar.widgets.media.scrollSpeed must be positive";
       }
       {
         assertion = cfg.widgets.media.hoverDelay >= 0;
@@ -213,8 +218,8 @@ in
         widgets = {
           quote = {
             inherit (cfg.widgets.quote) file display;
-            max_chars = cfg.widgets.quote.maxChars;
-            scroll_duration = cfg.widgets.quote.scrollDuration;
+            max_width = cfg.widgets.quote.maxWidth;
+            scroll_speed = cfg.widgets.quote.scrollSpeed;
             popup_width = cfg.widgets.quote.popupWidth;
             hover_delay = cfg.widgets.quote.hoverDelay;
             interval_minutes = cfg.widgets.quote.intervalMinutes;
@@ -222,7 +227,8 @@ in
           };
           media = {
             inherit (cfg.widgets.media) display;
-            max_chars = cfg.widgets.media.maxChars;
+            max_width = cfg.widgets.media.maxWidth;
+            scroll_speed = cfg.widgets.media.scrollSpeed;
             hover_delay = cfg.widgets.media.hoverDelay;
             artwork_cache = artworkCachePath;
             media_control = mediaControlExe;
@@ -255,7 +261,7 @@ in
           runHook preInstall
           mkdir -p "$out/lib" "$out/widgets"
           cp init.lua media_service.lua "$out/"
-          cp lib/island.lua "$out/lib/"
+          cp lib/island.lua lib/text.lua "$out/lib/"
           cp widgets/quote.lua widgets/media.lua widgets/battery.lua widgets/datetime.lua "$out/widgets/"
           runHook postInstall
         '';

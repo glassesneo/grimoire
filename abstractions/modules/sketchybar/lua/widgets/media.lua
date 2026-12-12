@@ -1,5 +1,6 @@
 local json = require("dkjson")
 local island = require("lib.island")
+local text_lib = require("lib.text")
 
 local M = {}
 
@@ -50,6 +51,7 @@ function M.setup(sbar, cfg, slot)
     popup.horizontal = true
     popup.background.image = { drawing = false, scale = 1.0, corner_radius = 12, padding_left = 6, padding_right = 6 }
 
+    local initial_layout = text_lib.scroll_layout("──", wcfg.max_width, wcfg.scroll_speed)
     local item = sbar.add("item", "media", {
         position = slot,
         display = wcfg.display,
@@ -62,9 +64,9 @@ function M.setup(sbar, cfg, slot)
         },
         label = {
             string = "──",
-            max_chars = wcfg.max_chars,
+            max_chars = initial_layout.max_chars,
             padding_right = 10,
-            scroll_duration = 180
+            scroll_duration = initial_layout.scroll_duration
         },
         scroll_texts = false,
         background = island.background(colors),
@@ -126,9 +128,14 @@ function M.setup(sbar, cfg, slot)
 
     local function show_media(label)
         playing = true
+        local layout = text_lib.scroll_layout(label, wcfg.max_width, wcfg.scroll_speed)
         item:set({
             icon = { string = "\u{f001}" },
-            scroll_texts = true
+            scroll_texts = layout.needs_scroll,
+            label = {
+                max_chars = layout.max_chars,
+                scroll_duration = layout.scroll_duration
+            }
         })
         sbar.animate("tanh", 32, function ()
             item:set({
@@ -143,7 +150,14 @@ function M.setup(sbar, cfg, slot)
         playing = false
         hover.leave()
         disable_artwork()
-        item:set({ scroll_texts = false })
+        local idle_layout = text_lib.scroll_layout("──", wcfg.max_width, wcfg.scroll_speed)
+        item:set({
+            scroll_texts = false,
+            label = {
+                max_chars = idle_layout.max_chars,
+                scroll_duration = idle_layout.scroll_duration
+            }
+        })
         sbar.animate("tanh", 30, function ()
             item:set({
                 label = { string = "──" },

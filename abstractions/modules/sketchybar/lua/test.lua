@@ -6,6 +6,7 @@ for _, rel in ipairs({
     "init.lua",
     "media_service.lua",
     "lib/island.lua",
+    "lib/text.lua",
     "widgets/quote.lua",
     "widgets/media.lua",
     "widgets/battery.lua",
@@ -16,6 +17,7 @@ for _, rel in ipairs({
 end
 
 local island = require("lib.island")
+local text_lib = require("lib.text")
 local quote = require("widgets.quote")
 local media = require("widgets.media")
 local battery = require("widgets.battery")
@@ -47,69 +49,90 @@ assert(math.abs(quote.delay_to_next_interval(14, 30, 15) - 30.05) < 1e-6)
 assert(math.abs(quote.delay_to_next_interval(20, 0, 15) - 600.05) < 1e-6)
 assert(math.abs(quote.delay_to_next_interval(59, 59, 15) - 1.05) < 1e-6)
 
--- quote: display_width counts CJK characters as 2 and ASCII as 1
-assert(quote.display_width("") == 0)
-assert(quote.display_width("Stay hungry") == 11)
-assert(quote.display_width("千里の道") == 8)
-assert(quote.display_width("Go言語!") == 7)
+-- text: display_width counts CJK characters as 2 and ASCII as 1
+assert(text_lib.display_width("") == 0)
+assert(text_lib.display_width("Stay hungry") == 11)
+assert(text_lib.display_width("千里の道") == 8)
+assert(text_lib.display_width("Go言語!") == 7)
 
--- quote: wrap_lines fills each line greedily up to max_width instead of breaking early at punctuation
+-- text: wrap_lines fills each line greedily up to max_width instead of breaking early at punctuation
 do
-    local single = quote.wrap_lines("Stay hungry, stay foolish.", 48)
+    local single = text_lib.wrap_lines("Stay hungry, stay foolish.", 48)
     assert(#single == 1 and single[1] == "Stay hungry, stay foolish.")
 
-    local empty = quote.wrap_lines("   ", 48)
+    local empty = text_lib.wrap_lines("   ", 48)
     assert(#empty == 0)
 
     -- Punctuation mid-line must NOT force an early break in prose popup wrapping
     local jp = "未来のことで心を悩ますな。今できることに集中して、一歩ずつ進もう。"
-    local lines = quote.wrap_lines(jp, 40)
+    local lines = text_lib.wrap_lines(jp, 40)
     assert(#lines == 2, "expected 2 lines, got " .. tostring(#lines))
     assert(lines[1] == "未来のことで心を悩ますな。今できることに")
     assert(lines[2] == "集中して、一歩ずつ進もう。")
     for _, line in ipairs(lines) do
-        assert(quote.display_width(line) <= 40)
+        assert(text_lib.display_width(line) <= 40)
     end
 end
 
--- quote: wrap_lines avoids orphaning punctuation at the start of the next line
+-- text: wrap_lines avoids orphaning punctuation at the start of the next line
 do
     -- 6 CJK chars = 12 cols, followed by '。' at col 13-14: pulls 1 char back so '。' doesn't start line 2
     local jp = "あいうえおか。きく"
-    local lines = quote.wrap_lines(jp, 12)
+    local lines = text_lib.wrap_lines(jp, 12)
     assert(#lines == 2)
     assert(lines[1] == "あいうえお")
     assert(lines[2] == "か。きく")
 end
 
--- quote: wrap_lines keeps English words intact at spaces and makes progress on tiny limits
+-- text: wrap_lines keeps English words intact at spaces and makes progress on tiny limits
 do
     local en = "Stay hungry, stay foolish, and keep building things that matter."
-    local lines = quote.wrap_lines(en, 32)
+    local lines = text_lib.wrap_lines(en, 32)
     assert(#lines == 3, "expected 3 lines, got " .. tostring(#lines))
     assert(lines[1] == "Stay hungry, stay foolish, and")
     assert(lines[2] == "keep building things that")
     assert(lines[3] == "matter.")
     for _, line in ipairs(lines) do
-        assert(quote.display_width(line) <= 32)
+        assert(text_lib.display_width(line) <= 32)
     end
 
-    local tiny = quote.wrap_lines("あい", 1)
+    local tiny = text_lib.wrap_lines("あい", 1)
     assert(#tiny == 2 and tiny[1] == "あ" and tiny[2] == "い")
 end
 
--- quote: needs_scroll matches SketchyBar's UTF-8 codepoint max_chars threshold
-assert(quote.needs_scroll("未来のことで心を悩ますな。", 13) == false)
-assert(quote.needs_scroll("未来のことで心を悩ますな。", 12) == true)
-assert(quote.needs_scroll("Stay hungry", 11) == false)
-assert(quote.needs_scroll("Stay hungry!", 11) == true)
-assert(quote.needs_scroll("", 10) == false)
+-- text: scroll_layout normalizes viewport width and linear scroll speed across Japanese and English
+do
+    -- 13 JP chars = 26 cols fits inside 48 cols without scrolling
+    local short_jp = text_lib.scroll_layout("未来のことで心を悩ますな。", 48, 8.0)
+    assert(short_jp.needs_scroll == false)
+    assert(short_jp.max_chars == 13)
+    assert(short_jp.viewport_width == 26)
 
--- quote: should_show_popup suppresses popup when expanded quote fits without scrolling
-assert(quote.should_show_popup("未来のことで心を悩ますな。", 32, true) == false)
-assert(quote.should_show_popup("未来のことで心を悩ますな。", 10, true) == true)
-assert(quote.should_show_popup("未来のことで心を悩ますな。", 32, false) == true)
-assert(quote.should_show_popup("", 32, false) == false)
+    -- Long Japanese (66 cols) and long English (64 cols) under max_width = 48 get identical viewport width (48)
+    -- and identical scroll_duration (48 * 60 / 8 = 360 ticks -> 8.0 cols/sec)
+    local long_jp = text_lib.scroll_layout(
+        "未来のことで心を悩ますな。今できることに集中して、一歩ずつ進もう。", 48, 8.0
+    )
+    local long_en = text_lib.scroll_layout("Stay hungry, stay foolish, and keep building things that matter.", 48, 8.0)
+    assert(long_jp.needs_scroll == true and long_en.needs_scroll == true)
+    assert(long_jp.max_chars == 24 and long_en.max_chars == 48)
+    assert(long_jp.viewport_width == 48 and long_en.viewport_width == 48)
+    assert(long_jp.scroll_duration == 360 and long_en.scroll_duration == 360)
+
+    -- Faster speed yields shorter scroll_duration proportionally
+    local fast_en = text_lib.scroll_layout("Stay hungry, stay foolish, and keep building things that matter.", 36, 10.0)
+    assert(fast_en.max_chars == 36 and fast_en.scroll_duration == 216)
+
+    -- Single width-2 char under max_width = 1 does not trigger scroll
+    local single_cjk = text_lib.scroll_layout("あ", 1, 8.0)
+    assert(single_cjk.needs_scroll == false and single_cjk.max_chars == 1)
+end
+
+-- quote: should_show_popup suppresses popup when expanded quote fits within max_width without scrolling
+assert(quote.should_show_popup("未来のことで心を悩ますな。", 48, true) == false)
+assert(quote.should_show_popup("未来のことで心を悩ますな。", 20, true) == true)
+assert(quote.should_show_popup("未来のことで心を悩ますな。", 48, false) == true)
+assert(quote.should_show_popup("", 48, false) == false)
 
 -- quote: pick_accent selects from palette and avoids repeating previous accent
 do
@@ -212,8 +235,8 @@ do
             quote = {
                 file = tmp,
                 display = "1",
-                max_chars = 24,
-                scroll_duration = 420,
+                max_width = 48,
+                scroll_speed = 8.0,
                 popup_width = 40,
                 hover_delay = 0.5,
                 interval_minutes = 15,
@@ -229,13 +252,14 @@ do
     assert(added[2].name == "quote.body")
     assert(added[3].kind == "bracket" and added[3].name == "quote.island")
 
-    -- Initial reveal shows vertical accent bar + borderless callout slab
+    -- Initial reveal shows vertical accent bar + borderless callout slab; short quote does NOT scroll
     assert(items_by_name["quote.bar"].props.drawing == true)
     assert(items_by_name["quote.bar"].props.icon.background.height == 18)
     local first_accent = items_by_name["quote.bar"].props.icon.background.color
     assert(first_accent ~= cfg.colors.quoteIdle)
     assert(items_by_name["quote.body"].props.drawing == true)
-    assert(items_by_name["quote.body"].props.scroll_texts == true)
+    assert(items_by_name["quote.body"].props.scroll_texts == false)
+    assert(items_by_name["quote.body"].props.label.max_chars == 13)
     assert(items_by_name["quote.island"].props.background.drawing == true)
     assert(items_by_name["quote.island"].props.background.color == cfg.colors.quoteSurface)
     assert(items_by_name["quote.island"].props.background.border_width == 0)
@@ -248,8 +272,8 @@ do
     timers[#timers].fn()
     assert(items_by_name["quote.bar"].props.popup.drawing == false)
 
-    -- Switch file to a long quote (> max_chars), click WITHOUT re-hovering:
-    -- accent rotates and popup still opens after hover_delay because cursor remained hovered
+    -- Switch file to a long quote (> max_width), click WITHOUT re-hovering:
+    -- accent rotates, scroll_texts turns on with normalized max_chars/duration, and popup opens
     do
         local f = assert(io.open(tmp, "w"))
         f:write(long_quote .. "\n")
@@ -261,6 +285,9 @@ do
 
     local second_accent = items_by_name["quote.bar"].props.icon.background.color
     assert(second_accent ~= first_accent)
+    assert(items_by_name["quote.body"].props.scroll_texts == true)
+    assert(items_by_name["quote.body"].props.label.max_chars == 24)
+    assert(items_by_name["quote.body"].props.label.scroll_duration == 360)
 
     local hover_timer = nil
     for i = before_click + 1, #timers do
@@ -317,6 +344,108 @@ assert(media.format_label({ title = "Song", artist = "Band" }) == "Song • Band
 assert(media.format_label({ title = "Song" }) == "Song")
 assert(media.format_label({ artist = "Band" }) == "Band")
 assert(media.format_label({}) == "──")
+
+-- media: setup applies shared display-width max_chars and proportional scroll_duration on play
+do
+    local items_by_name = {}
+    local set_log = {}
+
+    local function deep_merge(dst, src)
+        for k, v in pairs(src) do
+            if type(v) == "table" and type(dst[k]) == "table" then
+                deep_merge(dst[k], v)
+            else
+                dst[k] = v
+            end
+        end
+    end
+
+    local fake_sbar = {
+        add = function (kind, name, props)
+            if kind == "event" then
+                return
+            end
+            local state = { name = name, props = {}, handlers = {} }
+            if props then
+                deep_merge(state.props, props)
+            end
+            items_by_name[name] = state
+            return {
+                name = name,
+                set = function (_, patch)
+                    set_log[#set_log + 1] = { name = name, patch = patch }
+                    deep_merge(state.props, patch)
+                end,
+                subscribe = function (_, events, fn)
+                    if type(events) == "table" then
+                        for _, ev in ipairs(events) do
+                            state.handlers[ev] = fn
+                        end
+                    else
+                        state.handlers[events] = fn
+                    end
+                end
+            }
+        end,
+        animate = function (_, _, fn)
+            fn()
+        end,
+        delay = function () end,
+        exec = function (_, cb)
+            cb("", 1)
+        end
+    }
+
+    local cfg = {
+        colors = {
+            islandSurface = 0x2626233a,
+            islandBorder = 0x406e6a86,
+            activeIndicator = 0x50eb6f92
+        },
+        widgets = {
+            media = {
+                display = "1",
+                max_width = 36,
+                scroll_speed = 10.0,
+                hover_delay = 0.5,
+                artwork_cache = "/nonexistent/artwork.png",
+                media_control = "/usr/bin/false"
+            }
+        }
+    }
+
+    media.setup(fake_sbar, cfg, "right")
+
+    -- Short track fits inside 36 cols: no scroll
+    items_by_name["media"].handlers["media_stream_play"]({
+        PAYLOAD = { title = "夜に駆ける", artist = "YOASOBI" }
+    })
+    assert(items_by_name["media"].props.scroll_texts == false)
+    assert(items_by_name["media"].props.label.string == "夜に駆ける • YOASOBI")
+
+    -- Long Japanese track (> 36 cols): max_chars updates before label.string and scrolls at 10 cols/sec
+    local before_play = #set_log
+    items_by_name["media"].handlers["media_stream_play"]({
+        PAYLOAD = { title = "アイドル (Anime Edit Version)", artist = "YOASOBI & Friends" }
+    })
+    assert(items_by_name["media"].props.scroll_texts == true)
+    assert(items_by_name["media"].props.label.max_chars < 36)
+    assert(items_by_name["media"].props.label.scroll_duration == 216)
+
+    local max_chars_idx, string_idx = nil, nil
+    for i = before_play + 1, #set_log do
+        local p = set_log[i].patch
+        if set_log[i].name == "media" and p.label then
+            if p.label.max_chars and not max_chars_idx then
+                max_chars_idx = i
+            end
+            if p.label.string and not string_idx then
+                string_idx = i
+            end
+        end
+    end
+    assert(max_chars_idx and string_idx and max_chars_idx < string_idx)
+end
 
 -- battery: parse_pmset & icon_and_color
 local colors = { statusCharging = 1, statusSuccess = 2, statusWarning = 3, statusCaution = 4, statusError = 5 }
