@@ -260,8 +260,8 @@ function M.setup(sbar, cfg, slot)
                 },
                 color = colors.textPrimary,
                 y_offset = 0,
-                padding_left = 16,
-                padding_right = 16
+                padding_left = 10,
+                padding_right = 10
             }
         })
     end
