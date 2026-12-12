@@ -16,7 +16,15 @@ end
 local function parse_colors(raw)
     local parsed = {}
     for k, v in pairs(raw) do
-        parsed[k] = tonumber(v)
+        if type(v) == "table" then
+            local list = {}
+            for i, elem in ipairs(v) do
+                list[i] = tonumber(elem)
+            end
+            parsed[k] = list
+        else
+            parsed[k] = tonumber(v)
+        end
     end
     return parsed
 end
@@ -38,6 +46,7 @@ sbar.bar({
     topmost = cfg.bar.topmost,
     height = cfg.bar.height,
     y_offset = cfg.bar.y_offset,
+    notch_width = cfg.bar.notch_width,
     color = 0x00000000
 })
 
@@ -67,7 +76,7 @@ sbar.default({
 local slot_order = { "left", "center", "q", "e", "right" }
 for _, slot in ipairs(slot_order) do
     local entries = cfg.layout[slot] or {}
-    if slot == "right" then
+    if slot == "right" or slot == "q" then
         for i = #entries, 1, -1 do
             widget_modules[entries[i]].setup(sbar, cfg, slot)
         end

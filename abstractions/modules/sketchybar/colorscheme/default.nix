@@ -29,5 +29,14 @@ in
       islandSurface = toArgb "26" palette.ansi.black;
       islandBorder = toArgb "40" palette.ansi.brightBlack;
       activeIndicator = toArgb "50" palette.ansi.red;
+      quoteSurface = toArgb "cc" palette.background;
+      quoteIdle = toArgb "70" palette.ansi.brightBlack;
+      quoteAccents = [
+        (toArgb "ff" palette.ansi.red)
+        (toArgb "ff" palette.ansi.yellow)
+        (toArgb "ff" palette.ansi.blue)
+        (toArgb "ff" palette.ansi.magenta)
+        (toArgb "ff" palette.ansi.cyan)
+      ];
     };
   })

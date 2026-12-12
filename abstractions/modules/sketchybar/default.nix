@@ -49,6 +49,7 @@ in
         topmost = enumOption ["off" "window" "on"] "on" "Window layering level for SketchyBar; `on` receives clicks and hovers in the menu bar and notch area.";
         height = intOption 32 "Bar height in points.";
         yOffset = intOption 2 "Vertical offset from the anchored edge in points.";
+        notchWidth = intOption 200 "Width in points reserved for the display notch between the `q` and `e` slots.";
 
         fonts = submoduleOption {
           options = {
@@ -70,6 +71,15 @@ in
             islandSurface = mkColorOption "islandSurface" "0x2626233a";
             islandBorder = mkColorOption "islandBorder" "0x406e6a86";
             activeIndicator = mkColorOption "activeIndicator" "0x50eb6f92";
+            quoteSurface = mkColorOption "quoteSurface" "0xcc191724";
+            quoteIdle = mkColorOption "quoteIdle" "0x706e6a86";
+            quoteAccents = listOfOption argbType [
+              "0xffeb6f92"
+              "0xfff6c177"
+              "0xff9ccfd8"
+              "0xffc4a7e7"
+              "0xffebbcba"
+            ] "Palette of `0xAARRGGBB` accent colors rotated across revealed quotes.";
           };
         } {};
 
@@ -78,8 +88,8 @@ in
             left = listOfOption widgetType ["quote"] "Widgets placed on the left side of the bar, left to right.";
             center = listOfOption widgetType [] "Widgets placed in the center of the bar.";
             right = listOfOption widgetType ["media" "battery" "datetime"] "Widgets placed on the right side of the bar, left to right.";
-            q = listOfOption widgetType [] "Widgets placed immediately to the left of the notch.";
-            e = listOfOption widgetType [] "Widgets placed immediately to the right of the notch.";
+            q = listOfOption widgetType [] "Widgets placed immediately to the left of the notch, left to right.";
+            e = listOfOption widgetType [] "Widgets placed immediately to the right of the notch, left to right.";
           };
         } {};
 
@@ -91,9 +101,10 @@ in
                 display = strOption "1" "SketchyBar display selector for the quote widget.";
                 maxChars = intOption 32 "Maximum visible characters before horizontal scrolling.";
                 scrollDuration = intOption 420 "Scroll cycle duration in ticks; larger values scroll slower.";
+                popupWidth = intOption 48 "Maximum visual width per line in the hover popup in half-width column units (CJK characters count as 2).";
                 hoverDelay = floatOption 0.5 "Delay in seconds before hovering opens the full-text popup.";
                 intervalMinutes = intOption 15 "Interval in minutes between periodic quote reveals, aligned to :00.";
-                displaySeconds = intOption 120 "Duration in seconds a revealed quote stays expanded before collapsing to its icon.";
+                displaySeconds = intOption 120 "Duration in seconds a revealed quote stays expanded before retracting.";
               };
             } {};
             media = submoduleOption {
@@ -127,6 +138,14 @@ in
         message = "sketchybar.height must be positive";
       }
       {
+        assertion = cfg.notchWidth >= 0;
+        message = "sketchybar.notchWidth must be non-negative";
+      }
+      {
+        assertion = cfg.colors.quoteAccents != [];
+        message = "sketchybar.colors.quoteAccents must not be empty";
+      }
+      {
         assertion = lib.hasPrefix "/" cfg.widgets.quote.file;
         message = "sketchybar.widgets.quote.file must be an absolute path";
       }
@@ -137,6 +156,10 @@ in
       {
         assertion = cfg.widgets.quote.scrollDuration > 0;
         message = "sketchybar.widgets.quote.scrollDuration must be positive";
+      }
+      {
+        assertion = cfg.widgets.quote.popupWidth > 0;
+        message = "sketchybar.widgets.quote.popupWidth must be positive";
       }
       {
         assertion = cfg.widgets.quote.hoverDelay >= 0;
@@ -184,6 +207,7 @@ in
         bar = {
           inherit (cfg) position topmost height;
           y_offset = cfg.yOffset;
+          notch_width = cfg.notchWidth;
         };
         inherit (cfg) fonts colors layout;
         widgets = {
@@ -191,6 +215,7 @@ in
             inherit (cfg.widgets.quote) file display;
             max_chars = cfg.widgets.quote.maxChars;
             scroll_duration = cfg.widgets.quote.scrollDuration;
+            popup_width = cfg.widgets.quote.popupWidth;
             hover_delay = cfg.widgets.quote.hoverDelay;
             interval_minutes = cfg.widgets.quote.intervalMinutes;
             display_seconds = cfg.widgets.quote.displaySeconds;

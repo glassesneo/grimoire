@@ -47,6 +47,263 @@ assert(math.abs(quote.delay_to_next_interval(14, 30, 15) - 30.05) < 1e-6)
 assert(math.abs(quote.delay_to_next_interval(20, 0, 15) - 600.05) < 1e-6)
 assert(math.abs(quote.delay_to_next_interval(59, 59, 15) - 1.05) < 1e-6)
 
+-- quote: display_width counts CJK characters as 2 and ASCII as 1
+assert(quote.display_width("") == 0)
+assert(quote.display_width("Stay hungry") == 11)
+assert(quote.display_width("千里の道") == 8)
+assert(quote.display_width("Go言語!") == 7)
+
+-- quote: wrap_lines fills each line greedily up to max_width instead of breaking early at punctuation
+do
+    local single = quote.wrap_lines("Stay hungry, stay foolish.", 48)
+    assert(#single == 1 and single[1] == "Stay hungry, stay foolish.")
+
+    local empty = quote.wrap_lines("   ", 48)
+    assert(#empty == 0)
+
+    -- Punctuation mid-line must NOT force an early break in prose popup wrapping
+    local jp = "未来のことで心を悩ますな。今できることに集中して、一歩ずつ進もう。"
+    local lines = quote.wrap_lines(jp, 40)
+    assert(#lines == 2, "expected 2 lines, got " .. tostring(#lines))
+    assert(lines[1] == "未来のことで心を悩ますな。今できることに")
+    assert(lines[2] == "集中して、一歩ずつ進もう。")
+    for _, line in ipairs(lines) do
+        assert(quote.display_width(line) <= 40)
+    end
+end
+
+-- quote: wrap_lines avoids orphaning punctuation at the start of the next line
+do
+    -- 6 CJK chars = 12 cols, followed by '。' at col 13-14: pulls 1 char back so '。' doesn't start line 2
+    local jp = "あいうえおか。きく"
+    local lines = quote.wrap_lines(jp, 12)
+    assert(#lines == 2)
+    assert(lines[1] == "あいうえお")
+    assert(lines[2] == "か。きく")
+end
+
+-- quote: wrap_lines keeps English words intact at spaces and makes progress on tiny limits
+do
+    local en = "Stay hungry, stay foolish, and keep building things that matter."
+    local lines = quote.wrap_lines(en, 32)
+    assert(#lines == 3, "expected 3 lines, got " .. tostring(#lines))
+    assert(lines[1] == "Stay hungry, stay foolish, and")
+    assert(lines[2] == "keep building things that")
+    assert(lines[3] == "matter.")
+    for _, line in ipairs(lines) do
+        assert(quote.display_width(line) <= 32)
+    end
+
+    local tiny = quote.wrap_lines("あい", 1)
+    assert(#tiny == 2 and tiny[1] == "あ" and tiny[2] == "い")
+end
+
+-- quote: needs_scroll matches SketchyBar's UTF-8 codepoint max_chars threshold
+assert(quote.needs_scroll("未来のことで心を悩ますな。", 13) == false)
+assert(quote.needs_scroll("未来のことで心を悩ますな。", 12) == true)
+assert(quote.needs_scroll("Stay hungry", 11) == false)
+assert(quote.needs_scroll("Stay hungry!", 11) == true)
+assert(quote.needs_scroll("", 10) == false)
+
+-- quote: should_show_popup suppresses popup when expanded quote fits without scrolling
+assert(quote.should_show_popup("未来のことで心を悩ますな。", 32, true) == false)
+assert(quote.should_show_popup("未来のことで心を悩ますな。", 10, true) == true)
+assert(quote.should_show_popup("未来のことで心を悩ますな。", 32, false) == true)
+assert(quote.should_show_popup("", 32, false) == false)
+
+-- quote: pick_accent selects from palette and avoids repeating previous accent
+do
+    local palette = { 0xffeb6f92, 0xfff6c177, 0xff9ccfd8 }
+    local first = quote.pick_accent(palette, "Stay hungry", nil)
+    assert(first == palette[1] or first == palette[2] or first == palette[3])
+    local second = quote.pick_accent(palette, "Stay hungry", first)
+    assert(second ~= first)
+    assert(quote.pick_accent({ 0xffeb6f92 }, "Any", 0xffeb6f92) == 0xffeb6f92)
+end
+
+-- quote: item_order_for_slot keeps bar-body visual left-to-right across LTR and RTL slots
+do
+    local q_order = quote.item_order_for_slot("q")
+    assert(#q_order == 2 and q_order[1] == "body" and q_order[2] == "bar")
+    local right_order = quote.item_order_for_slot("right")
+    assert(#right_order == 2 and right_order[1] == "body" and right_order[2] == "bar")
+    local left_order = quote.item_order_for_slot("left")
+    assert(#left_order == 2 and left_order[1] == "bar" and left_order[2] == "body")
+end
+
+-- quote: popup_align_for_slot aligns cleanly per slot and expansion state
+assert(quote.popup_align_for_slot("q", true) == "left")
+assert(quote.popup_align_for_slot("q", false) == "right")
+assert(quote.popup_align_for_slot("left", false) == "left")
+assert(quote.popup_align_for_slot("center", true) == "center")
+
+-- quote: setup builds callout slab, rotates accents, suppresses popup for non-scrolling quotes, and retracts cleanly
+do
+    local added = {}
+    local items_by_name = {}
+    local timers = {}
+
+    local function deep_merge(dst, src)
+        for k, v in pairs(src) do
+            if type(v) == "table" and type(dst[k]) == "table" then
+                deep_merge(dst[k], v)
+            else
+                dst[k] = v
+            end
+        end
+    end
+
+    local fake_sbar = {
+        add = function (kind, name, arg3, arg4)
+            local props = (kind == "bracket") and arg4 or arg3
+            local members = (kind == "bracket") and arg3 or nil
+            local state = { kind = kind, name = name, members = members, props = {}, handlers = {} }
+            if props then
+                deep_merge(state.props, props)
+            end
+            local handle = {
+                name = name,
+                set = function (_, patch)
+                    deep_merge(state.props, patch)
+                end,
+                subscribe = function (_, events, fn)
+                    if type(events) == "table" then
+                        for _, ev in ipairs(events) do
+                            state.handlers[ev] = fn
+                        end
+                    else
+                        state.handlers[events] = fn
+                    end
+                end
+            }
+            added[#added + 1] = state
+            items_by_name[name] = state
+            return handle
+        end,
+        animate = function (_, _, fn)
+            fn()
+        end,
+        delay = function (sec, fn)
+            timers[#timers + 1] = { delay = sec, fn = fn }
+        end
+    }
+
+    local short_quote = "未来のことで心を悩ますな。"
+    local long_quote = "未来のことで心を悩ますな。今できることに集中して、一歩ずつ着実に進んでいこう。"
+    local tmp = os.tmpname()
+    do
+        local f = assert(io.open(tmp, "w"))
+        f:write(short_quote .. "\n")
+        f:close()
+    end
+
+    local cfg = {
+        bar = { height = 32 },
+        fonts = { icon = "Maple Mono NF JP", label = "Maple Mono NF JP" },
+        colors = {
+            textPrimary = 0xffe0def4,
+            textMuted = 0xff6e6a86,
+            accent = 0xff9ccfd8,
+            quoteSurface = 0xcc191724,
+            quoteIdle = 0x706e6a86,
+            quoteAccents = { 0xffeb6f92, 0xfff6c177, 0xff9ccfd8, 0xffc4a7e7, 0xffebbcba }
+        },
+        widgets = {
+            quote = {
+                file = tmp,
+                display = "1",
+                max_chars = 24,
+                scroll_duration = 420,
+                popup_width = 40,
+                hover_delay = 0.5,
+                interval_minutes = 15,
+                display_seconds = 120
+            }
+        }
+    }
+
+    quote.setup(fake_sbar, cfg, "left")
+
+    -- Items added in left order: bar, body, then borderless callout bracket quote.island
+    assert(added[1].name == "quote.bar")
+    assert(added[2].name == "quote.body")
+    assert(added[3].kind == "bracket" and added[3].name == "quote.island")
+
+    -- Initial reveal shows vertical accent bar + borderless callout slab
+    assert(items_by_name["quote.bar"].props.drawing == true)
+    assert(items_by_name["quote.bar"].props.icon.background.height == 18)
+    local first_accent = items_by_name["quote.bar"].props.icon.background.color
+    assert(first_accent ~= cfg.colors.quoteIdle)
+    assert(items_by_name["quote.body"].props.drawing == true)
+    assert(items_by_name["quote.body"].props.scroll_texts == true)
+    assert(items_by_name["quote.island"].props.background.drawing == true)
+    assert(items_by_name["quote.island"].props.background.color == cfg.colors.quoteSurface)
+    assert(items_by_name["quote.island"].props.background.border_width == 0)
+    assert(items_by_name["quote.island"].props.background.height == 26)
+
+    -- Hovering while expanded on a short (non-scrolling) quote must NOT open popup
+    local before_hover = #timers
+    items_by_name["quote.body"].handlers["mouse.entered"]()
+    assert(#timers > before_hover)
+    timers[#timers].fn()
+    assert(items_by_name["quote.bar"].props.popup.drawing == false)
+
+    -- Switch file to a long quote (> max_chars), click WITHOUT re-hovering:
+    -- accent rotates and popup still opens after hover_delay because cursor remained hovered
+    do
+        local f = assert(io.open(tmp, "w"))
+        f:write(long_quote .. "\n")
+        f:close()
+    end
+    local before_click = #timers
+    items_by_name["quote.bar"].handlers["mouse.clicked"]()
+    os.remove(tmp)
+
+    local second_accent = items_by_name["quote.bar"].props.icon.background.color
+    assert(second_accent ~= first_accent)
+
+    local hover_timer = nil
+    for i = before_click + 1, #timers do
+        if timers[i].delay == 0.5 then
+            hover_timer = timers[i]
+        end
+    end
+    assert(hover_timer, "expected hover timer to reschedule while cursor stays hovered")
+    hover_timer.fn()
+    assert(items_by_name["quote.bar"].props.popup.drawing == true)
+    assert(items_by_name["quote.bar"].props.popup.height == 22)
+    assert(
+        items_by_name["quote.bar"].props.popup.background.border_color == ((second_accent & 0x00ffffff) | 0xcc000000)
+    )
+    assert(items_by_name["quote.popup.1"].props.drawing == true)
+    assert(items_by_name["quote.popup.1"].props.background.height == 28)
+    assert(items_by_name["quote.popup.1"].props.label.y_offset == -3)
+    assert(items_by_name["quote.popup.1"].props.label.padding_left == 16)
+    assert(items_by_name["quote.popup.2"].props.drawing == true)
+    assert(items_by_name["quote.popup.2"].props.background.height == 28)
+    assert(items_by_name["quote.popup.2"].props.label.y_offset == 3)
+
+    -- Auto-collapse retracts slab/body and shrinks accent bar to quiet idle dash
+    local collapse_timer = nil
+    for i = #timers, 1, -1 do
+        if timers[i].delay == 120 then
+            collapse_timer = timers[i]
+            break
+        end
+    end
+    assert(collapse_timer)
+    local before_collapse = #timers
+    collapse_timer.fn()
+    assert(#timers > before_collapse)
+    timers[#timers].fn()
+    assert(items_by_name["quote.body"].props.drawing == false)
+    assert(items_by_name["quote.body"].props.scroll_texts == false)
+    assert(items_by_name["quote.island"].props.background.drawing == false)
+    assert(items_by_name["quote.bar"].props.drawing == true)
+    assert(items_by_name["quote.bar"].props.icon.background.height == 8)
+    assert(items_by_name["quote.bar"].props.icon.background.color == cfg.colors.quoteIdle)
+end
+
 -- media: decode_payload accepts both SbarLua pre-decoded tables and JSON strings
 local from_table = media.decode_payload({ title = "Song", artist = "Band", playing = true })
 assert(from_table and from_table.title == "Song" and from_table.playing == true)
