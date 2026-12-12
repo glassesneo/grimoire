@@ -128,11 +128,12 @@ do
     assert(single_cjk.needs_scroll == false and single_cjk.max_chars == 1)
 end
 
--- quote: should_show_popup suppresses popup when expanded quote fits within max_width without scrolling
+-- quote: should_show_popup opens only while expanded and truncated/scrolling
 assert(quote.should_show_popup("未来のことで心を悩ますな。", 48, true) == false)
 assert(quote.should_show_popup("未来のことで心を悩ますな。", 20, true) == true)
-assert(quote.should_show_popup("未来のことで心を悩ますな。", 48, false) == true)
-assert(quote.should_show_popup("", 48, false) == false)
+assert(quote.should_show_popup("未来のことで心を悩ますな。", 48, false) == false)
+assert(quote.should_show_popup("未来のことで心を悩ますな。", 20, false) == false)
+assert(quote.should_show_popup("", 48, true) == false)
 
 -- quote: pick_accent selects from palette and avoids repeating previous accent
 do
@@ -329,6 +330,16 @@ do
     assert(items_by_name["quote.bar"].props.drawing == true)
     assert(items_by_name["quote.bar"].props.icon.background.height == 8)
     assert(items_by_name["quote.bar"].props.icon.background.color == cfg.colors.quoteIdle)
+
+    -- Hovering the retracted idle bar highlights it without opening a popup (even for a long quote)
+    local before_idle_hover = #timers
+    items_by_name["quote.bar"].handlers["mouse.entered"]()
+    assert(items_by_name["quote.bar"].props.icon.background.height == 12)
+    assert(items_by_name["quote.bar"].props.icon.background.color == second_accent)
+    for i = before_idle_hover + 1, #timers do
+        timers[i].fn()
+    end
+    assert(items_by_name["quote.bar"].props.popup.drawing == false)
 end
 
 -- media: decode_payload accepts both SbarLua pre-decoded tables and JSON strings

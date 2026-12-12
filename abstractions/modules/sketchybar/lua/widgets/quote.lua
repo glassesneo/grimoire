@@ -21,11 +21,8 @@ local function with_alpha(color, alpha_byte)
 end
 
 function M.should_show_popup(text, max_width, expanded)
-    if type(text) ~= "string" or text == "" then
+    if not expanded or type(text) ~= "string" or text == "" then
         return false
-    end
-    if not expanded then
-        return true
     end
     return text_lib.scroll_layout(text, max_width).needs_scroll
 end
