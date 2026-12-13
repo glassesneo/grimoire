@@ -10,7 +10,7 @@ delib.module {
   options.enable = delib.boolOption true;
 
   myconfig.ifEnabled.neovim.settings = {pkgs, ...}: {
-    plugins.start = [
+    plugins.opt = [
       pkgs.vimPlugins.mini-jump
       (pkgs.vimUtils.buildVimPlugin {
         pname = "eyeliner.nvim";

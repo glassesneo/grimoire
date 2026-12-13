@@ -4,15 +4,23 @@ local indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
 function M.setup(registrations)
   local filetypes = {}
   local managed = {}
+  local registered = {}
+  local pack_loaded = false
+
   for _, entry in pairs(registrations) do
     for filetype, parser in pairs(entry.filetypes) do
-      vim.treesitter.language.register(parser, filetype)
       filetypes[filetype] = { parser = parser, highlight = entry.highlight, indent = entry.indent }
     end
   end
 
   local function apply(buf)
     local previous = managed[buf]
+    local ft = vim.bo[buf].filetype
+    local entry = filetypes[ft]
+    if not previous and (not entry or vim.bo[buf].buftype ~= "") then
+      return
+    end
+
     if previous then
       if previous.highlight then
         vim.treesitter.stop(buf)
@@ -23,9 +31,17 @@ function M.setup(registrations)
       managed[buf] = nil
     end
 
-    local entry = filetypes[vim.bo[buf].filetype]
     if not entry or vim.bo[buf].buftype ~= "" then
       return
+    end
+
+    if not pack_loaded then
+      pack_loaded = true
+      vim.cmd.packadd("nvim-treesitter")
+    end
+    if not registered[ft] then
+      vim.treesitter.language.register(entry.parser, ft)
+      registered[ft] = true
     end
 
     local state = {}

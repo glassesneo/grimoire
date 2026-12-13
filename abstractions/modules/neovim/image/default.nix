@@ -9,7 +9,7 @@ delib.module {
   myconfig.ifEnabled.neovim = {
     snacks.image.enabled = true;
     settings = {pkgs, ...}: {
-      plugins.start = [pkgs.vimPlugins.img-clip-nvim];
+      plugins.opt = [pkgs.vimPlugins.img-clip-nvim];
       extraBinPath = [pkgs.imagemagick pkgs.pngpaste];
       plugins.dev.grimoire-image = {
         pure = ./config;

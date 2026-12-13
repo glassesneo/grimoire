@@ -71,7 +71,7 @@ delib.module ({cfg, ...}: {
       (lib.filterAttrs (_: entry: entry.runtime != null) active);
   in
     lib.optionalAttrs (active != {}) {
-      plugins.start = [pkgs.vimPlugins.nvim-lspconfig];
+      plugins.opt = [pkgs.vimPlugins.nvim-lspconfig];
       extraBinPath = lib.unique (lib.concatMap (entry: entry.packages) (builtins.attrValues active));
       initLua = ''
         vim.g.grimoire_lsp = ${lib.generators.toLua {} {

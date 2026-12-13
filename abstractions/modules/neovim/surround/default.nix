@@ -7,7 +7,7 @@ delib.module {
   options.enable = delib.boolOption true;
 
   myconfig.ifEnabled.neovim.settings = {pkgs, ...}: {
-    plugins.start = [pkgs.vimPlugins.nvim-surround];
+    plugins.opt = [pkgs.vimPlugins.nvim-surround];
     initLua = ''
       vim.g.nvim_surround_no_mappings = true
     '';

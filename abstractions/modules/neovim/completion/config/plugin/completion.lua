@@ -2,6 +2,15 @@ vim.api.nvim_create_autocmd({ "InsertEnter", "CmdlineEnter" }, {
   group = vim.api.nvim_create_augroup("grimoire.completion.load", { clear = true }),
   once = true,
   callback = function ()
+    for _, plugin in ipairs({
+      "blink.lib",
+      "blink.cmp",
+      "blink-ripgrep.nvim",
+      "colorful-menu.nvim",
+      "friendly-snippets",
+    }) do
+      vim.cmd.packadd(plugin)
+    end
     require("blink.cmp").setup({
       completion = {
         menu = {

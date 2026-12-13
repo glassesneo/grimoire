@@ -2,6 +2,7 @@ vim.api.nvim_create_autocmd({ "BufReadPre", "BufNewFile" }, {
   group = vim.api.nvim_create_augroup("grimoire.git.load", { clear = true }),
   once = true,
   callback = function ()
+    vim.cmd.packadd("gitsigns.nvim")
     require("gitsigns").setup({
       signs = {
         add = { text = "┃" },

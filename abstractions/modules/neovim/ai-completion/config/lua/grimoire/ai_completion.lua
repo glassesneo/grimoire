@@ -106,6 +106,8 @@ function M.setup()
     return
   end
   initialized = true
+  vim.cmd.packadd("plenary.nvim")
+  vim.cmd.packadd("minuet-ai.nvim")
   local settings = vim.g.grimoire_ai_completion
   local transform = {
     function (request)

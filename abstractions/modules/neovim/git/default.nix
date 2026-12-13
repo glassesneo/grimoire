@@ -7,7 +7,7 @@ delib.module {
   options.enable = delib.boolOption true;
 
   myconfig.ifEnabled.neovim.settings = {pkgs, ...}: {
-    plugins.start = [pkgs.vimPlugins.gitsigns-nvim];
+    plugins.opt = [pkgs.vimPlugins.gitsigns-nvim];
     extraBinPath = [pkgs.git];
     plugins.dev.grimoire-git = {
       pure = ./config;

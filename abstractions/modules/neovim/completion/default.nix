@@ -25,9 +25,10 @@ in
     options.enable = delib.boolOption true;
 
     myconfig.ifEnabled.neovim.settings = {pkgs, ...}: {
-      plugins.start = [
+      plugins.opt = [
         # nixpkgs packages only blink.cmp 1.x.
-        (blinkPlugins pkgs).blink-cmp
+        ((blinkPlugins pkgs).blink-cmp // {dependencies = [];})
+        (blinkPlugins pkgs).blink-lib
         pkgs.vimPlugins.blink-ripgrep-nvim
         pkgs.vimPlugins.colorful-menu-nvim
         pkgs.vimPlugins.friendly-snippets

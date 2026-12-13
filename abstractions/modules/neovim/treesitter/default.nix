@@ -50,7 +50,7 @@ delib.module ({cfg, ...}: {
 
   myconfig.ifEnabled.neovim.settings = {pkgs, ...}:
     lib.optionalAttrs (cfg.registrations != {}) {
-      plugins.start = [
+      plugins.opt = [
         (pkgs.vimPlugins.nvim-treesitter.withPlugins (_:
             lib.unique (lib.concatMap (entry: entry.grammars) (builtins.attrValues cfg.registrations))))
       ];

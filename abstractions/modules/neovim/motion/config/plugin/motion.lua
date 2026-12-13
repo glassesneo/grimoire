@@ -1,12 +1,38 @@
-require("mini.jump").setup({
-  delay = { highlight = 10000000, idle_stop = 2000 },
+local group = vim.api.nvim_create_augroup("grimoire.motion", { clear = true })
+
+local function setup_jump()
+  vim.cmd.packadd("mini.jump")
+  require("mini.jump").setup({
+    delay = { highlight = 10000000, idle_stop = 2000 },
+  })
+  vim.cmd.packadd("eyeliner.nvim")
+  require("eyeliner").setup({
+    highlight_on_key = false,
+    default_keymaps = false,
+    dim = false,
+  })
+end
+
+if vim.v.vim_did_enter == 1 then
+  vim.schedule(setup_jump)
+else
+  vim.api.nvim_create_autocmd("VimEnter", {
+    group = group,
+    once = true,
+    callback = function ()
+      vim.schedule(setup_jump)
+    end,
+  })
+end
+
+vim.api.nvim_create_autocmd("CmdlineEnter", {
+  group = group,
+  once = true,
+  callback = function ()
+    vim.cmd.packadd("numb.nvim")
+    require("numb").setup()
+  end,
 })
-require("eyeliner").setup({
-  highlight_on_key = false,
-  default_keymaps = false,
-  dim = false,
-})
-require("numb").setup()
 
 vim.keymap.set("n", "*", function ()
   local word = vim.fn.expand("<cword>")

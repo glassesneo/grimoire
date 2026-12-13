@@ -29,7 +29,10 @@ delib.module ({
   myconfig.ifEnabled.secrets.required = ["ai-mop-api-key"];
 
   myconfig.ifEnabled.neovim.settings = {pkgs, ...}: {
-    plugins.start = [pkgs.vimPlugins.minuet-ai-nvim];
+    plugins.opt = [
+      (pkgs.vimPlugins.minuet-ai-nvim // {dependencies = [];})
+      pkgs.vimPlugins.plenary-nvim
+    ];
     extraBinPath = [pkgs.curl];
     initLua = ''
       vim.g.grimoire_ai_completion = ${lib.generators.toLua {} {inherit (cfg) model endpoint anthropic;}}

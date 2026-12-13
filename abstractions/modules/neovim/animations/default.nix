@@ -13,7 +13,7 @@ delib.module ({cfg, ...}: {
   };
 
   myconfig.ifEnabled.neovim.settings = {pkgs, ...}: {
-    plugins.start =
+    plugins.opt =
       lib.optionals cfg.edit.enable [pkgs.vimPlugins.tiny-glimmer-nvim]
       ++ lib.optionals cfg.scroll.enable [pkgs.vimPlugins.cinnamon-nvim];
     initLua = ''

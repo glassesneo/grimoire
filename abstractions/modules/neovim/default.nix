@@ -15,6 +15,38 @@ in
     myconfig,
     ...
   }: let
+    bundleDev = pkgs: mnwConfig: let
+      purePaths = lib.mapAttrsToList (_: v: v.pure) mnwConfig.plugins.dev;
+    in
+      if purePaths == []
+      then mnwConfig
+      else
+        mnwConfig
+        // {
+          plugins =
+            mnwConfig.plugins
+            // {
+              dev = {};
+              startAttrs =
+                mnwConfig.plugins.startAttrs
+                // {
+                  grimoire = pkgs.symlinkJoin {
+                    name = "grimoire-config";
+                    paths = purePaths;
+                  };
+                };
+            };
+          extraBuilderArgs =
+            (mnwConfig.extraBuilderArgs or {})
+            // {
+              passthru =
+                ((mnwConfig.extraBuilderArgs or {}).passthru or {})
+                // {
+                  inherit ((mnw.lib.uncheckedWrap pkgs mnwConfig)) devMode;
+                };
+            };
+        };
+
     mkPackage = pkgs: resolved: let
       base = opt.settings.valueMeta.configuration;
       final =
@@ -28,7 +60,7 @@ in
     in
       if failedAssertions != []
       then throw "\nFailed mnw assertions:\n${lib.concatMapStrings (message: "- ${message}\n") failedAssertions}"
-      else lib.showWarnings final.config.warnings (mnw.lib.uncheckedWrap pkgs final.config);
+      else lib.showWarnings final.config.warnings (mnw.lib.uncheckedWrap pkgs (bundleDev pkgs final.config));
   in {
     name = "neovim";
     meta = {
@@ -87,6 +119,28 @@ in
       ];
       initLua = lib.mkMerge [
         (lib.mkBefore ''
+          do
+            local app = vim.env.NVIM_APPNAME or "nvim"
+            local escaped = vim.pesc(app)
+            local xdg_patterns = {
+              "/" .. escaped .. "$",
+              "/" .. escaped .. "/after$",
+              "/" .. escaped .. "/site$",
+              "/" .. escaped .. "/site/after$",
+            }
+            local function is_xdg_path(path)
+              for _, pattern in ipairs(xdg_patterns) do
+                if path:find(pattern) then
+                  return true
+                end
+              end
+              return false
+            end
+            vim.opt.packpath = { mnw.configDir, vim.env.VIMRUNTIME }
+            vim.opt.rtp = vim.tbl_filter(function (path)
+              return not is_xdg_path(path)
+            end, vim.opt.rtp:get())
+          end
           vim.loader.enable()
           for _, plugin in ipairs({
             "gzip",
@@ -94,15 +148,13 @@ in
             "tohtml",
             "tutor",
             "zipPlugin",
+            "nvim_zip_plugin",
             "netrw",
             "netrwPlugin",
             "netrwSettings",
             "netrwFileHandlers",
           }) do
             vim.g["loaded_" .. plugin] = 1
-          end
-          for _, provider in ipairs({ "node", "perl", "python3", "ruby" }) do
-            vim.g["loaded_" .. provider .. "_provider"] = 0
           end
           vim.o.winborder = ${lib.generators.toLua {} (
             if builtins.isList cfg.border

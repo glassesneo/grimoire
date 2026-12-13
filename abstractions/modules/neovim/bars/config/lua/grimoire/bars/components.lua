@@ -205,6 +205,9 @@ end
 
 function M.lsp()
   return text(function (buf)
+    if not package.loaded["vim.lsp"] then
+      return ""
+    end
     local count = #vim.lsp.get_clients({ bufnr = buf })
     return count > 0 and ("LSP " .. count) or ""
   end)
