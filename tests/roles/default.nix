@@ -29,6 +29,7 @@
     };
 
   host = {
+    gui ? false,
     myconfig ? {},
     rice ? null,
   }: {delib, ...}:
@@ -36,7 +37,7 @@
       name = "fixture";
       system = pkgs.stdenv.hostPlatform.system;
       user.name = "fixture";
-      inherit rice;
+      inherit gui rice;
       myconfig.ifEnabled =
         lib.recursiveUpdate {
           roles.single.enable = true;
@@ -157,6 +158,55 @@ in {
           "module roles.plain is in the roles namespace; declare it with delib.role"
           ''orphan: meta.role = "missing" names no role declared with delib.role''
         ];
+      };
+    };
+    dynamic-enable-default-tracks-myconfig = {
+      protects = "a role's enable default can be declared as an option reading myconfig, tracking host.gui and preserving defaultText";
+      expr = let
+        dynamicRole = [
+          ../../abstractions/modules/host/default.nix
+          ({delib, ...}:
+            delib.role ({myconfig, ...}: {
+              name = "dynamic";
+              seatedOnly = true;
+              enable = delib.boolOption myconfig.host.gui {defaultText = lib.literalExpression "myconfig.host.gui";};
+              meta.description = "Fixture seat with dynamic enable.";
+            }))
+          (candidate "dynamic-a" "dynamic" {default = true;})
+        ];
+        evalDynamic = gui: let
+          result = (compose (fixture ++ dynamicRole ++ [(host {inherit gui;})])).genSystem {
+            moduleSystem = "hjem";
+            host = "fixture";
+            extraArgs = {
+              inherit (pkgs.stdenv.hostPlatform) system;
+              homeDirectory = "/fixture";
+              username = "fixture";
+            };
+          };
+        in {
+          seat = result.options.myconfig.roles.dynamic.enable.value;
+          candidate = result.options.myconfig.dynamic-a.enable.value;
+          defaultText = result.options.myconfig.roles.dynamic.enable.defaultText.text;
+          inherit (result) failedAssertions;
+        };
+      in {
+        guiOff = evalDynamic false;
+        guiOn = evalDynamic true;
+      };
+      expected = {
+        guiOff = {
+          seat = false;
+          candidate = false;
+          defaultText = "myconfig.host.gui";
+          failedAssertions = [];
+        };
+        guiOn = {
+          seat = true;
+          candidate = true;
+          defaultText = "myconfig.host.gui";
+          failedAssertions = [];
+        };
       };
     };
   };

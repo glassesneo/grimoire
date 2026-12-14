@@ -4,10 +4,10 @@
 }: {
   declare = delib:
     documented {
-      description = "The module `roles.<name>` of a role, as docs/architecture.md describes roles: `enable`, `holder`, and the read-only `candidates` and `held`, the holder's `myconfig`. Every other attribute is the module's own, as in `delib.module`, and the declaration may be a function of its Denix arguments, except `name`, `enable` and `seatedOnly`.";
+      description = "The module `roles.<name>` of a role, as docs/architecture.md describes roles: `enable`, `holder`, and the read-only `candidates` and `held`, the holder's `myconfig`. Every other attribute is the module's own, as in `delib.module`, and the declaration may be a function of its Denix arguments, except `name` and `seatedOnly`.";
       arguments = {
         name = "The role's name.";
-        enable = "Whether the host has the seat by default.";
+        enable = "Whether the host has the seat by default, as a boolean or a boolean option declaration (default `false`).";
         seatedOnly = "Whether the seat decides its candidates' enable.";
       };
     } (declaration: let
@@ -16,14 +16,11 @@
         then delib.callWithMocks declaration
         else declaration;
       inherit (static) name;
-      enable = static.enable or false;
       seatedOnly = static.seatedOnly or false;
-      ownOf = denixArgs:
-        removeAttrs (
-          if lib.isFunction declaration
-          then declaration denixArgs
-          else declaration
-        ) ["name" "enable" "seatedOnly"];
+      declaredOf = denixArgs:
+        if lib.isFunction declaration
+        then declaration denixArgs
+        else declaration;
 
       module = "roles.${name}";
       path = candidate: lib.splitString "." candidate ++ ["enable"];
@@ -42,7 +39,13 @@
                 myconfig,
                 ...
               } @ denixArgs: let
-                own = ownOf denixArgs;
+                declared = declaredOf denixArgs;
+                own = removeAttrs declared ["name" "enable" "seatedOnly"];
+                enable = declared.enable or false;
+                enableOption =
+                  if lib.isOption enable
+                  then assert lib.assertMsg (enable.type.name == "bool") "delib.role ${name}: `enable` option must have type bool"; enable
+                  else delib.boolOption enable;
                 seated = candidate: cfg.enable && cfg.holder == candidate;
 
                 generated = {
@@ -71,7 +74,7 @@
                   options = with delib;
                     own.options or {}
                     // {
-                      enable = boolOption enable;
+                      enable = enableOption;
                       holder = lib.mkOption {
                         type = lib.types.enum candidates;
                         description = "Module holding the seat, among those declaring `meta.role = \"${name}\"`.";
