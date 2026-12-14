@@ -107,7 +107,6 @@ in {
         "clear"
         "cmd+shift+,=reload_config"
         "cmd+c=copy_to_clipboard"
-        "cmd+shift+c=copy_url_to_clipboard"
         "cmd+v=paste_from_clipboard"
         "cmd+shift+p=toggle_command_palette"
       ];

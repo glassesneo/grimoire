@@ -180,12 +180,12 @@ in
           "Alt Shift l" = [{MovePane = "Right";}];
 
           "Super t" = [{NewTab = [];}];
-          "Super ," = [{GoToPreviousTab = [];}];
-          "Super ." = [{GoToNextTab = [];}];
+          "Super [" = [{GoToPreviousTab = [];}];
+          "Super ]" = [{GoToNextTab = [];}];
 
           "Alt f" = [{ToggleFloatingPanes = [];}];
           "Alt z" = [{ToggleFocusFullscreen = [];}];
-          "Super u" = [{SwitchToMode = "Scroll";}];
+          "Super Shift c" = [{SwitchToMode = "Scroll";}];
           "Super f" = [{SwitchToMode = "EnterSearch";} {SearchInput = 0;}];
         };
         scroll =

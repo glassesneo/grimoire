@@ -21,7 +21,12 @@ local function runs_nvim(block_id)
     local process = rex.block.call(terminal, "process", { block_id = block_id })
     local foreground = process and process.foreground
     if foreground == nil then return false end
-    for _, name in ipairs({ foreground.name or "", foreground.argv0 or "", foreground.path or "" }) do
+    for _, name in ipairs({
+        foreground.name or "",
+        foreground.argv0 or "",
+        foreground.invoked_path or "",
+        foreground.path or ""
+    }) do
         if name:match("n?vim[^/]*$") then return true end
     end
     return false
@@ -30,16 +35,20 @@ end
 rex.action {
     name = "new_home_tab",
     title = "New Tab in Home Directory",
-    run = function ()
-        local created = rex.session.new_window { layout = shell(), focus = true }
-        local view = rex.session.view {}
-        -- The app keeps showing its previous tab until the window is selected.
-        -- A binding's context carries no session, so the view names it.
-        if created ~= nil and view ~= nil then
+    run = function (ctx)
+        local created, err = rex.session.new_window { layout = shell(), focus = true }
+        if created == nil then error(err, 0) end
+        -- Rex runs init.lua on the client's local server, so session.select only
+        -- resolves sessions on that server. For a remote session, fetch the view
+        -- to sync the client's remote stream before selecting the appended tab.
+        if ctx.server == nil and ctx.session_id ~= nil then
             rex.client.queue("session.select", {
-                session_id = view.session_id,
+                session_id = ctx.session_id,
                 window_id = created.window_id
             })
+        else
+            rex.session.view {}
+            rex.client.queue("client.tab.goto", { index = -1 })
         end
     end
 }
@@ -48,8 +57,9 @@ rex.action {
     name = "toggle_floating",
     title = "Toggle Floating Panes",
     run = function (ctx)
-        local view = rex.session.view {}
-        local window = view and window_of(view, ctx.block_id)
+        local view, err = rex.session.view {}
+        if view == nil then error(err, 0) end
+        local window = window_of(view, ctx.block_id)
         if window == nil then return end
         local floating, shown = {}, false
         for _, layer in ipairs(window.layers or {}) do
@@ -63,11 +73,19 @@ rex.action {
             return
         end
         for index, layer in ipairs(floating) do
-            rex.session.set_layer_state {
-                layer_id = layer.layer_id,
-                state = shown and "minimized" or "normal",
-                focus = not shown and index == #floating
-            }
+            if shown then
+                if layer.state ~= "minimized" then
+                    local _, layer_err = rex.session.set_layer_state { layer_id = layer.layer_id, state = "minimized" }
+                    if layer_err ~= nil then error(layer_err, 0) end
+                end
+            else
+                local _, layer_err = rex.session.set_layer_state {
+                    layer_id = layer.layer_id,
+                    state = "normal",
+                    focus = index == #floating
+                }
+                if layer_err ~= nil then error(layer_err, 0) end
+            end
         end
     end
 }
@@ -76,6 +94,7 @@ rex.action {
     name = "smart_focus",
     title = "Focus Pane (pass through to Neovim)",
     args = { direction = "string", key = "string" },
+    repeats = true,
     run = function (ctx, args)
         if ctx.block_id ~= nil and runs_nvim(ctx.block_id) then
             rex.client.queue("pane.send_key", { key = args.key })
@@ -85,10 +104,52 @@ rex.action {
     end
 }
 
-rex.bind("shift+cmd+,", "client.config.reload")
+-- Rex resolves bindings as a stack per key and falls through to client defaults
+-- when the top action is unavailable, so remove replaced and unused defaults first.
+for _, key in ipairs({
+    "ctrl+tab",
+    "ctrl+shift+tab",
+    "shift+cmd+[",
+    "shift+cmd+]",
+    "cmd+[",
+    "cmd+]",
+    "cmd+t",
+    "cmd+d",
+    "shift+cmd+d",
+    "cmd+enter",
+    "shift+cmd+left",
+    "shift+cmd+right",
+    "shift+cmd+up",
+    "shift+cmd+down",
+    "alt+cmd+left",
+    "alt+cmd+right",
+    "alt+cmd+up",
+    "alt+cmd+down",
+    "alt+shift+cmd+left",
+    "alt+shift+cmd+right",
+    "alt+shift+cmd+up",
+    "alt+shift+cmd+down",
+    "alt+cmd+m",
+    "alt+shift+cmd+enter",
+    "shift+cmd+enter",
+    "shift+cmd+u",
+    "alt+shift+cmd+u",
+    "shift+cmd+s",
+    "alt+cmd+t",
+    "alt+shift+cmd+t",
+    "shift+cmd+.",
+    "ctrl+shift+up",
+    "ctrl+shift+down",
+    "cmd+pageup",
+    "cmd+pagedown",
+    "cmd+home",
+    "cmd+end"
+}) do
+    rex.unbind(key)
+end
 
-rex.bind("cmd+,", "client.tab.previous")
-rex.bind("cmd+.", "client.tab.next")
+rex.bind("cmd+[", "client.tab.previous")
+rex.bind("cmd+]", "client.tab.next")
 rex.bind("cmd+t", "new_home_tab")
 
 for key, direction in pairs({ h = "left", j = "down", k = "up", l = "right" }) do
