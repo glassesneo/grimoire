@@ -1,19 +1,15 @@
-{
-  delib,
-  lib,
-  ...
-}:
+{delib, ...}:
 delib.module ({
   cfg,
   myconfig,
   ...
 }: {
   name = "grok-bot";
-  tests.fixture = ["exclusive" "host" "services"];
+  tests.fixture = ["exclusive" "services"];
   meta.description = "Provide the Grok-bot desktop app with its self-updater disabled.";
 
   options = with delib; {
-    enable = boolOption myconfig.host.gui {defaultText = lib.literalExpression "myconfig.host.gui";};
+    enable = boolOption false;
     package = packageOption myconfig.agents.packages.grok-bot;
   };
 
