@@ -58,8 +58,12 @@ delib.module ({
       {
         "$schema" = "https://json.schemastore.org/claude-code-settings.json";
         model = "claude-opus-5-5";
-        effortLevel = "medium";
+        effortLevel = "high";
         autoMemoryEnabled = false;
+        attribution = {
+          commit = "";
+          pr = "";
+        };
         tui = "fullscreen";
         disableClaudeAiConnectors = true;
         syncClaudeAiSkills = false;
