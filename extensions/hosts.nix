@@ -9,6 +9,7 @@
     with delib; {
       options = {
         system = description strOption "Nix system of this host.";
+        gui = description (boolOption false) "Whether this host is used as a graphical environment by default.";
 
         user = lib.mkOption {
           type = submodule ({config, ...}: {

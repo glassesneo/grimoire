@@ -86,7 +86,7 @@ These rules govern repository mechanisms, not feature applications or upstream i
 
 The index below names each mechanism; its option descriptions, documented functions and tests state its behavior.
 
-- `extensions/hosts.nix`: host attributes (system and sole user), exposed as read-only `myconfig.host` by the host module.
+- `extensions/hosts.nix`: host attributes (`system`, `user`, and `gui`), exposed as read-only `myconfig.host` by the host module.
 - `extensions/rices.nix`: rice registration, a host's `rice` selection, and `riceConfig`.
 - `extensions/module-constraints.nix`: modules' constraints, enforced in every module system.
 - `extensions/module-dependencies.nix`: a dotted module's `enable` depends on its immediate parent, and a module's on the roles it follows.

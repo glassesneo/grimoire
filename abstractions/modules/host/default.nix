@@ -18,6 +18,10 @@ in
         defaultText = lib.literalMD "the host's `user`";
         description = "The sole user of the host being built: `name`, `homeDirectory` and `uid`.";
       });
+      gui = readOnly (boolOption (host != null && host.gui) {
+        defaultText = lib.literalMD "the host's `gui`";
+        description = "Whether the host being built is used as a graphical environment by default.";
+      });
     };
 
     darwin.always.networking = {
