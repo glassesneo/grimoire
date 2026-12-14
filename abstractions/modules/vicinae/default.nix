@@ -16,7 +16,6 @@ in {
   tests.fixture = ["defaults" "exclusive" "roles.launcher" "services"];
   meta = {
     description = "Provide the Vicinae launcher as a login service with a stable code-signing identity.";
-    tags = ["gui"];
     role = "launcher";
   };
 

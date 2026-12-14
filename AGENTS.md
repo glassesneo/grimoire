@@ -21,7 +21,7 @@ This file owns the agent rules no other document covers and summarizes the conce
 
 ## Reading Path
 
-1. Run `just modules` and `just reference` before writing a module or host declaration: `just modules` lists every module's source file, responsibility and tags, `just reference` lists declaration and adapter options and the `mylib` and `delib` library functions, and `just options <module>` shows every option of a module.
+1. Run `just modules` and `just reference` before writing a module or host declaration: `just modules` lists every module's source file and responsibility, `just reference` lists declaration and adapter options and the `mylib` and `delib` library functions, and `just options <module>` shows every option of a module.
 2. Read `docs/module-authoring.md` before writing or changing a module's options, constraints, or tests.
 3. Read `docs/architecture.md` before adding a module or host, changing how modules relate, or changing `flake.nix`, `.tack/`, `adapters/`, `extensions/`, `lib/`, `tests/`, or `checks/`. Follow its links to the contract of the mechanism being changed. Changing a value inside an existing module needs only the concepts above.
 4. Read `docs/documentation-policy.md` before changing documentation, descriptions, or comments, and before completing a change to a repository mechanism or operation.

@@ -9,15 +9,12 @@ delib.module ({
   ...
 }: {
   name = "alacritty";
-  tests.fixture = ["exclusive"];
-  meta = {
-    description = "Provide Alacritty terminal emulator.";
-    tags = ["gui"];
-  };
+  tests.fixture = ["exclusive" "host"];
+  meta.description = "Provide Alacritty terminal emulator.";
 
   options = {pkgs, ...}:
     with delib; {
-      enable = boolOption false;
+      enable = boolOption myconfig.host.gui {defaultText = lib.literalExpression "myconfig.host.gui";};
       package = packageOption pkgs.alacritty;
     };
 

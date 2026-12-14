@@ -22,7 +22,7 @@ mod bun 'just/bun.just'
 fmt:
   nix fmt
 
-# List every module, its source file, responsibility, and tags.
+# List every module, its source file, and its responsibility.
 modules:
   nix eval --raw --no-update-lock-file '.#lib.authoring.modules'
 

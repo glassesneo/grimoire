@@ -7,10 +7,10 @@ delib.host {
   name = "seiran";
   system = "aarch64-darwin";
   user.name = "neo";
+  gui = true;
   rice = "default";
 
   myconfig.ifEnabled = {
-    tags.enabled = ["gui"];
     aquaskk = {
       enable = true;
       directClients = [];

@@ -21,14 +21,11 @@ delib.module ({
   family = name: myconfig.fonts.entries.${name}.family;
 in {
   name = "rex.client";
-  tests.fixture = ["defaults" "exclusive" "fonts" "rex"];
-  meta = {
-    description = "Provide Rex.app and configure its desktop preferences and key bindings.";
-    tags = ["gui"];
-  };
+  tests.fixture = ["defaults" "exclusive" "fonts" "host" "rex"];
+  meta.description = "Provide Rex.app and configure its desktop preferences and key bindings.";
 
   options = with delib; {
-    enable = boolOption false;
+    enable = boolOption myconfig.host.gui {defaultText = lib.literalExpression "myconfig.host.gui";};
     font = allowNull (strOption null) "Name in fonts.entries; null leaves Rex's terminal font as set in the app.";
     fallbackFonts = allowNull (listOfOption lib.types.nonEmptyStr null) "Names in fonts.entries that Rex searches in order for characters missing from the terminal font; null leaves Rex's stored list unchanged.";
     fontSize = allowNull (numberOption null) "Terminal font size in points; null leaves Rex's stored size unchanged.";

@@ -35,15 +35,12 @@ delib.module ({
     };
 in {
   name = "ghostty";
-  tests.fixture = ["defaults" "exclusive" "fonts"];
-  meta = {
-    description = "Provide Ghostty terminal emulator.";
-    tags = ["gui"];
-  };
+  tests.fixture = ["defaults" "exclusive" "fonts" "host"];
+  meta.description = "Provide Ghostty terminal emulator.";
 
   options = {pkgs, ...}:
     with delib; {
-      enable = boolOption false;
+      enable = boolOption myconfig.host.gui {defaultText = lib.literalExpression "myconfig.host.gui";};
       package = packageOption myconfig.casks.packages.ghostty;
       font = {
         primary = allowNull (strOption null) "Name in fonts.entries; null leaves Ghostty's primary font at its own default.";

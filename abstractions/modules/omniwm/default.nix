@@ -47,15 +47,12 @@ in
     ...
   }: {
     name = "omniwm";
-    meta = {
-      description = "Provide OmniWM as a user service, own its writable settings, and integrate its navigation with Kanata.";
-      tags = ["gui"];
-    };
-    tests.fixture = ["kanata" "services" "exclusive"];
+    meta.description = "Provide OmniWM as a user service, own its writable settings, and integrate its navigation with Kanata.";
+    tests.fixture = ["kanata" "services" "exclusive" "host"];
 
     options = {pkgs, ...}:
       with delib; {
-        enable = boolOption false;
+        enable = boolOption myconfig.host.gui {defaultText = lib.literalExpression "myconfig.host.gui";};
         package = packageOption (pkgs.callPackage "${omniwm}/nix/package.nix" {});
         settings = lib.mkOption {
           type = lib.types.attrsOf (pkgs.formats.toml {}).type;

@@ -1,18 +1,19 @@
-{delib, ...}:
+{
+  delib,
+  lib,
+  ...
+}:
 delib.module ({
   cfg,
   myconfig,
   ...
 }: {
   name = "bettertouchtool";
-  tests.fixture = ["defaults" "exclusive"];
-  meta = {
-    description = "Provide BetterTouchTool and place its portable preset, which is imported by hand through BetterTouchTool's preset import.";
-    tags = ["gui"];
-  };
+  tests.fixture = ["defaults" "exclusive" "host"];
+  meta.description = "Provide BetterTouchTool and place its portable preset, which is imported by hand through BetterTouchTool's preset import.";
 
   options = with delib; {
-    enable = boolOption false;
+    enable = boolOption myconfig.host.gui {defaultText = lib.literalExpression "myconfig.host.gui";};
     package = packageOption myconfig.casks.packages.bettertouchtool;
   };
 

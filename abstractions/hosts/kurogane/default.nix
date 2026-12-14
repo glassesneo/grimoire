@@ -3,10 +3,10 @@ delib.host {
   name = "kurogane";
   system = "aarch64-darwin";
   user.name = "neo";
+  gui = true;
   rice = "default";
 
   myconfig.ifEnabled = {
-    tags.enabled = ["gui"];
     kanata = {
       enable = true;
       profile = "default";

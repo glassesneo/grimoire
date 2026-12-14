@@ -1,19 +1,21 @@
 {
   delib,
+  lib,
   mylib,
   ...
 }:
-delib.module ({cfg, ...}: {
+delib.module ({
+  cfg,
+  myconfig,
+  ...
+}: {
   name = "slack";
-  tests.fixture = ["exclusive"];
-  meta = {
-    description = "Provide the Slack desktop app.";
-    tags = ["gui"];
-  };
+  tests.fixture = ["exclusive" "host"];
+  meta.description = "Provide the Slack desktop app.";
 
   options = {pkgs, ...}:
     with delib; {
-      enable = boolOption false;
+      enable = boolOption myconfig.host.gui {defaultText = lib.literalExpression "myconfig.host.gui";};
       package = packageOption pkgs.slack;
     };
 

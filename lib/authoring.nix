@@ -143,7 +143,6 @@
 
   ownOf = name: myconfigByOwner.${name} or [];
   declaredOf = name: lib.filterAttrs (_: entries: entries != []) (lib.genAttrs (builtins.attrNames systemEntries) (declaredBy name));
-  tagsOf = name: lib.concatMapStringsSep ", " code configuration.config.modules.${name}.meta.tags;
 
   systemTables = declared:
     lib.concatLists (lib.mapAttrsToList (system: entries: [
@@ -176,9 +175,7 @@
         ""
         (escape module.meta.description)
         ""
-        "Source: ${lib.concatMapStringsSep ", " (file: code (relative file)) (sourcesOf name)}${
-          lib.optionalString (module.meta.tags != []) "<br>Tags: ${tagsOf name}"
-        }"
+        "Source: ${lib.concatMapStringsSep ", " (file: code (relative file)) (sourcesOf name)}"
         ""
       ]
       ++ myconfigTable (ownOf name)
@@ -187,10 +184,10 @@
 
   moduleIndex =
     lib.concatStringsSep "\n" ([
-        "| Module | Source | Responsibility | Tags |"
-        "| --- | --- | --- | --- |"
+        "| Module | Source | Responsibility |"
+        "| --- | --- | --- |"
       ]
-      ++ map (name: "| ${code name} | ${lib.concatMapStringsSep ", " (file: code (relative file)) (sourcesOf name)} | ${escape configuration.config.modules.${name}.meta.description} | ${tagsOf name} |") moduleNames)
+      ++ map (name: "| ${code name} | ${lib.concatMapStringsSep ", " (file: code (relative file)) (sourcesOf name)} | ${escape configuration.config.modules.${name}.meta.description} |") moduleNames)
     + "\n";
 
   libraryIndex =

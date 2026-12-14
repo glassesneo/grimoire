@@ -63,7 +63,7 @@ in {
   assert !(builtins.tryEval (builtins.deepSeq (listed {x.f = value: value;} []) true)).success;
   assert lib.hasInfix "A &#124; B<br>&lt;detail&gt;" modules;
   assert lib.hasInfix "| <code>a</code> | <code>checks/authoring-docs/fixture/a space/default.nix</code> |" modules;
-  assert lib.hasInfix "| <code>z</code> | <code>checks/authoring-docs/fixture/z/default.nix</code> | Last |  |" modules;
+  assert lib.hasInfix "| <code>z</code> | <code>checks/authoring-docs/fixture/z/default.nix</code> | Last |" modules;
   assert lib.hasInfix "| <code>a.upstream</code> |" options;
   assert lib.hasInfix "| a higher source replaces it whole |" options;
   assert lib.hasInfix "| collects every source's definitions |" options;

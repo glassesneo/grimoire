@@ -1,15 +1,20 @@
-{delib, ...}:
-delib.module ({cfg, ...}: {
+{
+  delib,
+  lib,
+  ...
+}:
+delib.module ({
+  cfg,
+  myconfig,
+  ...
+}: {
   name = "appcleaner";
-  tests.fixture = ["exclusive"];
-  meta = {
-    description = "Provide AppCleaner.";
-    tags = ["gui"];
-  };
+  tests.fixture = ["exclusive" "host"];
+  meta.description = "Provide AppCleaner.";
 
   options = {pkgs, ...}:
     with delib; {
-      enable = boolOption false;
+      enable = boolOption myconfig.host.gui {defaultText = lib.literalExpression "myconfig.host.gui";};
       package = packageOption pkgs.appcleaner;
     };
 

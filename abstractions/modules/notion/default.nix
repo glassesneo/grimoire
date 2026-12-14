@@ -1,18 +1,19 @@
-{delib, ...}:
+{
+  delib,
+  lib,
+  ...
+}:
 delib.module ({
   cfg,
   myconfig,
   ...
 }: {
   name = "notion";
-  tests.fixture = ["exclusive"];
-  meta = {
-    description = "Provide the Notion desktop app.";
-    tags = ["gui"];
-  };
+  tests.fixture = ["exclusive" "host"];
+  meta.description = "Provide the Notion desktop app.";
 
   options = with delib; {
-    enable = boolOption false;
+    enable = boolOption myconfig.host.gui {defaultText = lib.literalExpression "myconfig.host.gui";};
     package = packageOption myconfig.casks.packages.notion;
   };
 

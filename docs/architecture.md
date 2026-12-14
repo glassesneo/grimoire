@@ -46,7 +46,7 @@ The order applies to choices. An option that collects contributions, such as ass
 
 A role (`delib.role` under `abstractions/modules/roles/`) is a seat on the host that one module takes, such as the application launcher. It is the module `roles.<name>`: its `enable` states whether the host has the seat, and its `holder` selects the module that takes it among the candidates, the modules declaring `meta.role = "<name>"`. A candidate joins whatever its enable and may define the default holder; a rice or host replaces it, and turns the seat off with `enable`. A role owns what calling its holder takes, such as an entrance the environment reads; a candidate keeps its own configuration.
 
-Most candidates keep their own enable: several may be installed while one holds the seat, which then requires its holder enabled. A candidate without `enable`, such as a color scheme, is data the seat selects among and can always hold it. In a role declared `seatedOnly`, a candidate's enable belongs to the seat instead: the role enables its holder, tags do not enable candidates, and an enabled candidate outside the seat fails.
+Most candidates keep their own enable: several may be installed while one holds the seat, which then requires its holder enabled. A candidate without `enable`, such as a color scheme, is data the seat selects among and can always hold it. In a role declared `seatedOnly`, a candidate's enable belongs to the seat instead: the role enables its holder, and an enabled candidate outside the seat fails.
 
 A module that reads a seat, such as the part of an application that takes its colors from `roles.colorscheme`, declares `meta.follows`. It is enabled by default only while the seats it follows are, and turning it off leaves the rest of the application in place.
 
@@ -90,7 +90,7 @@ The index below names each mechanism; its option descriptions, documented functi
 - `extensions/rices.nix`: rice registration, a host's `rice` selection, and `riceConfig`.
 - `extensions/module-constraints.nix`: modules' constraints, enforced in every module system.
 - `extensions/module-dependencies.nix`: a dotted module's `enable` depends on its immediate parent, and a module's on the roles it follows.
-- `extensions/module-metadata.nix`: required responsibility descriptions and optional classification tags for modules.
+- `extensions/module-metadata.nix`: required responsibility descriptions for modules.
 - `extensions/module-tests.nix`: module-owned test cases and fixtures; `lib/module-tests.nix` evaluates them into `checks.<system>.module-<name>`.
 - `lib/typescript.nix`: `mylib.typescript.nodeModules` builds a cached `node_modules` derivation from a Bun project's lockfile and `bun.nix`; `mylib.typescript.checkedSource` packages a TypeScript source tree whose `checkPhase` runs `tsc`, `oxlint`, and an optional check command against it.
 - `lib/checks.nix` and `checks/default.nix`: discovery of each immediate `tests/<name>/default.nix` and `checks/<name>/default.nix` as `checks.<system>.<name>`, a name appearing in only one of them. Each returns either `cases`, run by `lib/cases.nix`, each with `protects` and one of `expected`, `fails` or `build`, or a `check` with `protects` for the whole, and may declare `platforms`, which are read without forcing check bodies. `checks/default.nix` also generates the checks that the published outputs and each host's configurations evaluate; `lib.checks.<system>.checkNames` lists the checks for the system.

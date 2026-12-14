@@ -1,6 +1,7 @@
 {
   delib,
   inputs,
+  lib,
   ...
 }:
 delib.module ({
@@ -9,15 +10,12 @@ delib.module ({
   ...
 }: {
   name = "phi";
-  tests.fixture = ["exclusive" "skills"];
-  meta = {
-    description = "Provide and publish the Phi browser and the CLI and agent skill that drive it.";
-    tags = ["gui"];
-  };
+  tests.fixture = ["exclusive" "host" "skills"];
+  meta.description = "Provide and publish the Phi browser and the CLI and agent skill that drive it.";
 
   options = {pkgs, ...}:
     with delib; {
-      enable = boolOption false;
+      enable = boolOption myconfig.host.gui {defaultText = lib.literalExpression "myconfig.host.gui";};
       package = packageOption myconfig.casks.taps.phibrowser.tap.phi;
       cliPackage = packageOption (pkgs.callPackage ./package.nix {
         inherit (inputs) phibrowser-cli;
