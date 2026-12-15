@@ -2,6 +2,11 @@
 
 ## Interface
 
+Declare a module option only when another module, a host, or a rice reads or overrides the value, or when the value controls Nix-side composition (packages, services, files, or conditional wiring). Do not declare speculative options for values that only the owning module consumes.
+
+- Pure data configurations (JSON, TOML, INI, KDL, keyValue, plist) may be written as Nix expressions; when nothing outside the module overrides them, keep them as local `let` bindings or inline in the output section rather than declaring options.
+- Keep programmable language files (Lua, TypeScript, Zsh, etc.) and their internal tuning parameters in native source files beside the module, passing only the minimal cross-module boundary values (such as colors, font families, store paths, or enabled components) from Nix.
+
 Among values that a higher source replaces, one whose parts only make sense together, such as the two ends of a Neovim bar segment, is declared with `mylib.atomicOption`, so that no part is inherited from a lower source.
 
 ### Roles
@@ -39,7 +44,7 @@ A precondition whose condition reads `myconfig` values is a constraint, declared
 
 ### Package `checkPhase`
 
-When a module packages code this repository writes or patches—TypeScript, Crystal, Lua, Objective-C tools, Nushell reconcilers/helpers, or patched binaries—place its type-check, lint, and unit/contract tests in that derivation's `checkPhase` or `doInstallCheck`, not in `tests.cases`. For TypeScript sources, build a shared `node_modules` derivation with `mylib.typescript.nodeModules` and check the source tree with `mylib.typescript.checkedSource` so editing source files does not reinstall `node_modules`. Keep `checkPhase` minimal so a broken artifact fails its own Nix build before activation without slowing unrelated checks.
+When a module packages code this repository writes or patches—TypeScript, Go, Crystal, Lua, Objective-C tools, Nushell reconcilers/helpers, or patched binaries—place its type-check, lint, and unit/contract tests in that derivation's `checkPhase` or `doInstallCheck`, not in `tests.cases`. For TypeScript sources, build a shared `node_modules` derivation with `mylib.typescript.nodeModules` and check the source tree with `mylib.typescript.checkedSource` so editing source files does not reinstall `node_modules`. Keep `checkPhase` minimal so a broken artifact fails its own Nix build before activation without slowing unrelated checks.
 
 ### Tests
 

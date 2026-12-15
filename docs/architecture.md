@@ -119,7 +119,7 @@ The index below names each mechanism; its option descriptions, documented functi
 
 Nix builds are atomic: a build failure surfaces a defect before anything activates on a host. Validation therefore splits into two layers:
 
-1. **Build-time package verification (`checkPhase` / `doInstallCheck`).** Code this repository writes or patches inside a feature module—TypeScript, Crystal, Lua, Objective-C tools, Nushell reconcilers/helpers, and patched binaries—verifies itself (type-checking, linting, unit or contract tests) inside the derivation that produces it, not as a separate `flake.checks` derivation. It runs when that artifact is built and is cached with the artifact.
+1. **Build-time package verification (`checkPhase` / `doInstallCheck`).** Code this repository writes or patches inside a feature module—TypeScript, Go, Crystal, Lua, Objective-C tools, Nushell reconcilers/helpers, and patched binaries—verifies itself (type-checking, linting, unit or contract tests) inside the derivation that produces it, not as a separate `flake.checks` derivation. It runs when that artifact is built and is cached with the artifact.
 2. **Flake checks (`checks.<system>`, run by `just check-full` and `pre-push`).** Reserved for what a single host's local build cannot safely catch:
    - evaluation and assertions of every published host configuration (`host-*-hjem`, `host-*-darwin`) and published outputs and the development shell (`outputs`), without building feature packages;
    - repository-wide integrity under `checks/` and `formatting` (formatting, `bun.nix` freshness, authoring reference rendering, pin ownership);
