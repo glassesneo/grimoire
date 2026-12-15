@@ -1,8 +1,6 @@
 {
   delib,
-  inputs,
   lib,
-  mylib,
   ...
 }:
 delib.module ({myconfig, ...}: let
@@ -91,24 +89,15 @@ in {
     pkgs,
     ...
   }: let
-    nodeModules = mylib.typescript.nodeModules {
-      bun2nix = inputs.bun2nix.packages.${pkgs.stdenv.hostPlatform.system}.default;
-      name = "web-retrieval";
-      types = ./types;
-    };
-    checkedSrc = mylib.typescript.checkedSource {
-      inherit pkgs nodeModules;
-      name = "web-retrieval";
-      src = ./src;
-      checkCommand = ''
-        node --experimental-strip-types --test src/retrieval.test.ts src/server.test.ts
-      '';
-    };
+    server = pkgs.callPackage ./package.nix {};
   in {
     mcp.servers.web = {
-      command = lib.getExe pkgs.nodejs;
-      args = ["--experimental-strip-types" "${checkedSrc}/server.ts"];
-      env.WEB_RETRIEVAL_CONFIG = "${config.directory}/.config/web-retrieval/backend.json";
+      command = lib.getExe server;
+      args = [];
+      env = {
+        WEB_RETRIEVAL_CONFIG = "${config.directory}/.config/web-retrieval/backend.json";
+        SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
+      };
     };
     files.".config/web-retrieval/backend.json" = {
       exclusive = true;
