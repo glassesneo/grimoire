@@ -1,22 +1,14 @@
 local config_dir = assert(os.getenv("SKETCHYBAR_CONFIG_DIR"), "SKETCHYBAR_CONFIG_DIR is not set")
 package.path = config_dir .. "/?.lua;" .. package.path
 
+local config = require("config")
 local json = require("dkjson")
-
-local function read_config(path)
-    local file = assert(io.open(path, "r"))
-    local content = file:read("*a")
-    file:close()
-    local decoded, _, err = json.decode(content)
-    assert(decoded, "failed to decode config.json: " .. tostring(err))
-    return decoded
-end
 
 local function shell_quote(s)
     return "'" .. tostring(s):gsub("'", "'\\''") .. "'"
 end
 
-local cfg = read_config(config_dir .. "/config.json")
+local cfg = config.load(config_dir)
 local mcfg = cfg.widgets.media
 local cache_path = mcfg.artwork_cache
 local source_path = cache_path .. ".source.tmp"

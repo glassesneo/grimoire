@@ -3,6 +3,7 @@ package.path = lua_dir .. "/?.lua;" .. package.path
 
 -- Verify syntax of every Lua entrypoint and module.
 for _, rel in ipairs({
+    "config.lua",
     "init.lua",
     "media_service.lua",
     "lib/island.lua",
@@ -16,12 +17,43 @@ for _, rel in ipairs({
     assert(chunk, "syntax error in " .. rel .. ": " .. tostring(err))
 end
 
+local config = require("config")
 local island = require("lib.island")
 local text_lib = require("lib.text")
 local quote = require("widgets.quote")
 local media = require("widgets.media")
 local battery = require("widgets.battery")
 local datetime = require("widgets.datetime")
+
+-- config: load parses hex ARGB colors and combines injected boundaries with Lua defaults
+do
+    local tmp_dir = os.tmpname()
+    os.remove(tmp_dir)
+    assert(os.execute("mkdir -p " .. tmp_dir))
+    local f = assert(io.open(tmp_dir .. "/config.json", "w"))
+    f:write(
+        [[{
+        "fonts": {"icon": "Maple", "label": "Maple"},
+        "colors": {"textPrimary": "0xffe0def4", "quoteAccents": ["0xffeb6f92", "0xfff6c177"]},
+        "paths": {
+            "quote_file": "/tmp/quotes.txt",
+            "artwork_cache": "/tmp/artwork.png",
+            "media_control": "/bin/media-control",
+            "sketchybar": "/bin/sketchybar"
+        }
+    }]]
+    )
+    f:close()
+    local loaded_cfg = config.load(tmp_dir)
+    os.remove(tmp_dir .. "/config.json")
+    os.remove(tmp_dir)
+    assert(loaded_cfg.bar.height == 32)
+    assert(loaded_cfg.fonts.icon == "Maple")
+    assert(loaded_cfg.colors.textPrimary == 0xffe0def4)
+    assert(#loaded_cfg.colors.quoteAccents == 2 and loaded_cfg.colors.quoteAccents[2] == 0xfff6c177)
+    assert(loaded_cfg.widgets.quote.file == "/tmp/quotes.txt")
+    assert(loaded_cfg.widgets.media.artwork_cache == "/tmp/artwork.png")
+end
 
 -- quote: missing file returns empty list
 assert(#quote.read_quotes("/nonexistent/sketchybar/quotes.txt") == 0)

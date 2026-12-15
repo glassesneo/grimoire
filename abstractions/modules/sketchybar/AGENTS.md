@@ -4,8 +4,8 @@ This file owns agent work rules for the `sketchybar` module, its submodules, and
 
 ## Module Structure and Colors
 
-- `sketchybarLua` in `default.nix` installs Lua files explicitly in `installPhase`, and `lua/test.lua` syntax-checks an explicit list of files. Register every new file under `lua/lib/` or `lua/widgets/` in both places.
-- Map theme-driven color options in `colorscheme/default.nix` from cross-scheme `palette` fields (`background`, `foreground`, `ansi.*`) so the bar works with any held color scheme. `lua/init.lua`'s `parse_colors` converts both single `0xAARRGGBB` strings and lists of them into integers. Reserve unmapped color defaults for hardware-fixed surfaces (such as a black display notch).
+- `sketchybarLua` in `default.nix` installs Lua files explicitly in `installPhase`, and `lua/test.lua` syntax-checks an explicit list of files. Register every new file under `lua/`, `lua/lib/`, or `lua/widgets/` in both places.
+- Map theme-driven color options in `colorscheme/default.nix` from cross-scheme `palette` fields (`background`, `foreground`, `ansi.*`) so the bar works with any held color scheme. `lua/config.lua`'s `load` converts both single `0xAARRGGBB` strings and lists of them into integers. Reserve unmapped color defaults for hardware-fixed surfaces (such as a black display notch).
 
 ## SketchyBar and SbarLua Runtime Constraints
 

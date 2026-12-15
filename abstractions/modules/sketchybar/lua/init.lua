@@ -1,36 +1,10 @@
 local config_dir = assert(os.getenv("SKETCHYBAR_CONFIG_DIR"), "SKETCHYBAR_CONFIG_DIR is not set")
 package.path = config_dir .. "/?.lua;" .. package.path
 
-local json = require("dkjson")
+local config = require("config")
 local sbar = require("sketchybar")
 
-local function read_config(path)
-    local file = assert(io.open(path, "r"))
-    local content = file:read("*a")
-    file:close()
-    local decoded, _, err = json.decode(content)
-    assert(decoded, "failed to decode config.json: " .. tostring(err))
-    return decoded
-end
-
-local function parse_colors(raw)
-    local parsed = {}
-    for k, v in pairs(raw) do
-        if type(v) == "table" then
-            local list = {}
-            for i, elem in ipairs(v) do
-                list[i] = tonumber(elem)
-            end
-            parsed[k] = list
-        else
-            parsed[k] = tonumber(v)
-        end
-    end
-    return parsed
-end
-
-local cfg = read_config(config_dir .. "/config.json")
-cfg.colors = parse_colors(cfg.colors)
+local cfg = config.load(config_dir)
 
 local widget_modules = {
     quote = require("widgets.quote"),
