@@ -23,6 +23,7 @@ treefmt-nix.lib.evalModule pkgs {
       enable = true;
       indentation = "  ";
     };
+    gofmt.enable = true;
   };
   # Lint fixes run before alejandra, which formats their rewrites.
   settings.formatter.statix.priority = 1;

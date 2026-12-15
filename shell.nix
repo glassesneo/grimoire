@@ -35,6 +35,8 @@ in
       pkgs.emmylua-formatter
       pkgs.crystal
       pkgs.crystalline
+      pkgs.go
+      pkgs.gopls
       pkgs.clang-tools
       inputs.hjem.packages.${system}.hjem
     ];
