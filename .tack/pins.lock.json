@@ -53,12 +53,12 @@
     "type": "github",
     "owner": "BatteredBunny",
     "repo": "brew-api",
-    "rev": "0ec526e1dad07d4513fdda58d0c7d73d9cbdaebe",
-    "narHash": "sha256-dQURo4z2s5DO38CqZD3TqqLjqL/f6vHbH1WNcahHSLY=",
-    "lastModified": 1797187938,
+    "rev": "8e8dc41bf07a8b110f7d8e195b680c2b828ca308",
+    "narHash": "sha256-IDVoUXe7frplO9JCp1ot2BXmWTMZU6qGvBhBUh77SbY=",
+    "lastModified": 1797236939,
     "archive": {
-      "hash": "sha256-IwiKApjzjMdNllY31EApBwx0At+dzRtsbI/Chj/UCqE=",
-      "outHash": "sha256-qJoewW3Ry0SLco0uOrVHEVqc+m1RhIv3IraloGfRlVw="
+      "hash": "sha256-5IQG1usZjtGx8duw2sSphhrt0+914gospzBqy9mBsHw=",
+      "outHash": "sha256-1MkZiTk+kejEh8qcG17eDWtsZY7fUMFgxz+GAN6IJXU="
     },
     "public": true
   },
