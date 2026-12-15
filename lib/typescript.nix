@@ -4,7 +4,7 @@
 }: let
   oxlintConfig = ../.oxlintrc.json;
 
-  tsconfigOf = pkgs:
+  tsconfigOf = pkgs: include:
     pkgs.writeText "tsconfig.json" (builtins.toJSON {
       compilerOptions = {
         target = "ES2024";
@@ -17,7 +17,7 @@
         skipLibCheck = true;
         types = ["node"];
       };
-      include = ["src"];
+      inherit include;
     });
 
   nodeModules = {
@@ -46,6 +46,7 @@
     name,
     src,
     nodeModules,
+    declarations ? [],
     extraCheckInputs ? [],
     checkCommand ? "",
   }:
@@ -63,7 +64,12 @@
         chmod -R u+w src
         ln -s ${nodeModules}/package.json package.json
         ln -s ${nodeModules}/node_modules node_modules
-        ln -s ${tsconfigOf pkgs} tsconfig.json
+        mkdir declarations
+        ${lib.concatMapStrings (file: ''
+            ln -s ${file} declarations/${baseNameOf file}
+          '')
+          declarations}
+        ln -s ${tsconfigOf pkgs (["src"] ++ lib.optional (declarations != []) "declarations")} tsconfig.json
         node node_modules/typescript/bin/tsc -p .
         oxlint --config ${oxlintConfig} --tsconfig tsconfig.json --deny-warnings src
         ${checkCommand}
@@ -95,6 +101,7 @@ in {
         name = "Name prefix for the derivation.";
         src = "TypeScript source directory.";
         nodeModules = "Derivation produced by `mylib.typescript.nodeModules`.";
+        declarations = "Optional list of ambient `.d.ts` files, such as types an application ships, that `tsc` reads and `oxlint` does not lint.";
         extraCheckInputs = "Optional list of additional `nativeCheckInputs` for `checkCommand`.";
         checkCommand = "Optional shell command run in `checkPhase` after `tsc` and `oxlint`, with `src/` and `node_modules/` in the working directory.";
       };
