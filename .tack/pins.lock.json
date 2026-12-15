@@ -8,6 +8,7 @@
     "elio": "github:elio-fm/elio/main",
     "eyeliner-nvim": "github:jinh0/eyeliner.nvim",
     "git-hooks": "github:cachix/git-hooks.nix",
+    "glide": "github:glide-browser/glide.nix/main",
     "hjem": "github:feel-co/hjem",
     "imprynt": "github:glassesneo/imprynt",
     "kanata-darwin": "github:not-in-stock/kanata-darwin/main",
@@ -129,6 +130,19 @@
     "rev": "26f3f17f0d64137a569aa30ad953a59ab6662be2",
     "narHash": "sha256-ddfB/7u6gJk6VjxNOZit/MZssPhnFzC8BI5lfp6TuIk=",
     "lastModified": 1795742716,
+    "public": true
+  },
+  "glide": {
+    "type": "github",
+    "owner": "glide-browser",
+    "repo": "glide.nix",
+    "rev": "00166c85ea8117ab4df1a0a6137278cfa1e86d71",
+    "narHash": "sha256-diJZnJ5t/5wSjgRR6I1+f3rW5aAgFrSl1EfNL0CmxQw=",
+    "lastModified": 1796718421,
+    "archive": {
+      "hash": "sha256-qKFtplDP3iVqaoOFU7URFpU+kTlHqdi748Owviq9BDs=",
+      "outHash": "sha256-3b1gdq4RvtXQhvrM4zQv2YEmf1DGNfjZ+2MYyd3MFMI="
+    },
     "public": true
   },
   "hjem": {

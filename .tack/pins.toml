@@ -88,6 +88,10 @@ unpack = "file"
 url  = "github:rose-pine/fzf/main"
 type = "fetch"
 
+[inputs.glide]
+url  = "github:glide-browser/glide.nix/main"
+type = "fetch"
+
 [inputs.imprynt]
 url = "github:glassesneo/imprynt"
 
