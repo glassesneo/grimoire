@@ -108,7 +108,6 @@ function M.setup()
   initialized = true
   vim.cmd.packadd("plenary.nvim")
   vim.cmd.packadd("minuet-ai.nvim")
-  local settings = vim.g.grimoire_ai_completion
   local transform = {
     function (request)
       if not enabled then
@@ -128,14 +127,14 @@ function M.setup()
     provider_options = {
       openai_compatible = {
         name = "INIAD AI MOP",
-        model = settings.model,
-        end_point = settings.endpoint,
+        model = "gpt-6.2-sol",
+        end_point = "https://api.openai.iniad.org/api/v1/chat/completions",
         api_key = M.api_key,
         transform = transform,
       },
       claude = {
-        model = settings.anthropic.model,
-        end_point = settings.anthropic.endpoint,
+        model = "claude-sonnet-5-5",
+        end_point = "https://api.anthropic.iniad.org/api/v1/messages",
         api_key = M.api_key,
         transform = transform,
       },

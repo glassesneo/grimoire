@@ -1,24 +1,9 @@
-{
-  delib,
-  lib,
-  ...
-}:
-delib.module ({cfg, ...}: {
+{delib, ...}:
+delib.module {
   name = "neovim.languages.crystal";
   meta.description = "Configure Crystal editing support in Neovim.";
 
-  options = with delib; {
-    enable = boolOption true;
-    lsp = {
-      enable = boolOption true;
-      format = boolOption true;
-    };
-    treesitter = {
-      enable = boolOption true;
-      highlight = boolOption true;
-      indent = boolOption true "Use Tree-sitter indentation when an indent query is available; otherwise retain filetype indentation.";
-    };
-  };
+  options.enable = delib.boolOption true;
 
   myconfig.ifEnabled = {pkgs, ...}: let
     raw = pkgs.tree-sitter-grammars.tree-sitter-crystal;
@@ -30,18 +15,17 @@ delib.module ({cfg, ...}: {
       ln -s "${raw}/queries/nvim" "$out/queries/crystal"
     '';
   in {
-    neovim.lsp.registrations = lib.optionalAttrs cfg.lsp.enable {
+    neovim.lsp.registrations = {
       crystal = {
         filetypes = ["crystal"];
-        servers.crystalline.format = cfg.lsp.format;
+        servers.crystalline.format = true;
       };
     };
-    neovim.treesitter.registrations = lib.optionalAttrs cfg.treesitter.enable {
+    neovim.treesitter.registrations = {
       crystal = {
         grammars = [grammar];
         filetypes = {crystal = "crystal";};
-        inherit (cfg.treesitter) highlight indent;
       };
     };
   };
-})
+}

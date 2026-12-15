@@ -1,31 +1,15 @@
-{
-  delib,
-  lib,
-  ...
-}:
-delib.module ({
-  cfg,
-  myconfig,
-  ...
-}: {
+{delib, ...}:
+delib.module ({myconfig, ...}: {
   name = "neovim.languages.markdown";
   tests.fixture = ["neovim.languages" "neovim.treesitter"];
   meta.description = "Configure Markdown editing support in Neovim.";
 
-  options = with delib; {
-    enable = boolOption true;
-    treesitter = {
-      enable = boolOption true;
-      highlight = boolOption true;
-      indent = boolOption true "Use Tree-sitter indentation when an indent query is available; otherwise retain filetype indentation.";
-    };
-  };
+  options.enable = delib.boolOption true;
 
-  myconfig.ifEnabled.neovim.treesitter.registrations = lib.optionalAttrs cfg.treesitter.enable {
+  myconfig.ifEnabled.neovim.treesitter.registrations = {
     markdown = {
       grammars = with myconfig.neovim.treesitter.grammars; [markdown markdown_inline];
       filetypes = {markdown = "markdown";};
-      inherit (cfg.treesitter) highlight indent;
     };
   };
 })

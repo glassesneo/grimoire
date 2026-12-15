@@ -1,31 +1,15 @@
-{
-  delib,
-  lib,
-  ...
-}:
-delib.module ({
-  cfg,
-  myconfig,
-  ...
-}: {
+{delib, ...}:
+delib.module ({myconfig, ...}: {
   name = "neovim.languages.zsh";
   tests.fixture = ["neovim.languages" "neovim.treesitter"];
   meta.description = "Configure Zsh editing support in Neovim.";
 
-  options = with delib; {
-    enable = boolOption true;
-    treesitter = {
-      enable = boolOption true;
-      highlight = boolOption true;
-      indent = boolOption true "Use Tree-sitter indentation when an indent query is available; otherwise retain filetype indentation.";
-    };
-  };
+  options.enable = delib.boolOption true;
 
-  myconfig.ifEnabled.neovim.treesitter.registrations = lib.optionalAttrs cfg.treesitter.enable {
+  myconfig.ifEnabled.neovim.treesitter.registrations = {
     zsh = {
       grammars = with myconfig.neovim.treesitter.grammars; [zsh];
       filetypes = {zsh = "zsh";};
-      inherit (cfg.treesitter) highlight indent;
     };
   };
 })

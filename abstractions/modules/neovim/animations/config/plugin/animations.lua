@@ -1,29 +1,24 @@
 local function setup()
-  local cfg = vim.g.grimoire_animations
-  if cfg.edit then
-    vim.cmd.packadd("tiny-glimmer.nvim")
-    require("tiny-glimmer").setup({
-      overwrite = {
-        auto_map = true,
-        yank = { enabled = true },
-        paste = { enabled = true },
-        search = { enabled = false },
-        undo = { enabled = true },
-        redo = { enabled = true, redo_mapping = "r" },
-      },
-    })
-  end
+  vim.cmd.packadd("tiny-glimmer.nvim")
+  require("tiny-glimmer").setup({
+    overwrite = {
+      auto_map = true,
+      yank = { enabled = true },
+      paste = { enabled = true },
+      search = { enabled = false },
+      undo = { enabled = true },
+      redo = { enabled = true, redo_mapping = "r" },
+    },
+  })
 
-  if cfg.scroll then
-    local star = vim.fn.maparg("*", "n", false, true)
-    vim.cmd.packadd("cinnamon.nvim")
-    require("cinnamon").setup({
-      keymaps = { basic = true, extra = false },
-      options = { mode = "cursor" },
-    })
-    if next(star) then
-      vim.fn.mapset("n", false, star)
-    end
+  local star = vim.fn.maparg("*", "n", false, true)
+  vim.cmd.packadd("cinnamon.nvim")
+  require("cinnamon").setup({
+    keymaps = { basic = true, extra = false },
+    options = { mode = "cursor" },
+  })
+  if next(star) then
+    vim.fn.mapset("n", false, star)
   end
 end
 

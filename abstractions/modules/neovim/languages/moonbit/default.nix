@@ -1,25 +1,13 @@
 {
   delib,
   inputs,
-  lib,
   ...
 }:
-delib.module ({cfg, ...}: {
+delib.module {
   name = "neovim.languages.moonbit";
   meta.description = "Configure MoonBit editing support in Neovim.";
 
-  options = with delib; {
-    enable = boolOption true;
-    lsp = {
-      enable = boolOption true;
-      format = boolOption true;
-    };
-    treesitter = {
-      enable = boolOption true;
-      highlight = boolOption true;
-      indent = boolOption true "Use Tree-sitter indentation when an indent query is available; otherwise retain filetype indentation.";
-    };
-  };
+  options.enable = delib.boolOption true;
 
   myconfig.ifEnabled = {pkgs, ...}: let
     grammar = pkgs.tree-sitter.buildGrammar {
@@ -31,22 +19,21 @@ delib.module ({cfg, ...}: {
     neovim.settings.initLua = ''
       vim.filetype.add({ extension = { mbt = "moonbit" } })
     '';
-    neovim.lsp.registrations = lib.optionalAttrs cfg.lsp.enable {
+    neovim.lsp.registrations = {
       moonbit = {
         filetypes = ["moonbit"];
-        servers.moonbit_lsp.format = cfg.lsp.format;
+        servers.moonbit_lsp.format = true;
         runtime = {
           pure = ./config;
           impure = "~/grimoire/abstractions/modules/neovim/languages/moonbit/config";
         };
       };
     };
-    neovim.treesitter.registrations = lib.optionalAttrs cfg.treesitter.enable {
+    neovim.treesitter.registrations = {
       moonbit = {
         grammars = [grammar];
         filetypes = {moonbit = "moonbit";};
-        inherit (cfg.treesitter) highlight indent;
       };
     };
   };
-})
+}

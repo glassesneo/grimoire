@@ -1,8 +1,4 @@
-{
-  delib,
-  lib,
-  ...
-}: let
+{delib, ...}: let
   layout = {
     cycle = true;
     col = 0.45;
@@ -17,17 +13,14 @@
     layout.layout = layout;
   };
 in
-  delib.module ({cfg, ...}: {
+  delib.module {
     name = "neovim.finder";
     meta.description = "Find files, search their contents and browse directories in Neovim with Snacks.";
 
-    options = {
-      enable = delib.boolOption true;
-      icons = delib.boolOption true "Request nvim-web-devicons for Snacks file icons; other enabled features may also supply an icon provider.";
-    };
+    options.enable = delib.boolOption true;
 
     myconfig.ifEnabled = {pkgs, ...}: {
-      neovim.snacksDependencies = lib.optionals cfg.icons [pkgs.vimPlugins.nvim-web-devicons];
+      neovim.snacksDependencies = [pkgs.vimPlugins.nvim-web-devicons];
 
       neovim.snacks = {
         explorer = {
@@ -61,4 +54,4 @@ in
         };
       };
     };
-  })
+  }
