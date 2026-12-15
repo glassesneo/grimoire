@@ -1,3 +1,21 @@
+glide.o.hint_chars = "asdfjklghqwertyuiopzxcvbnm";
+glide.o.hint_size = "12px";
+glide.o.which_key_delay = 500;
+glide.o.native_tabs = "show";
+glide.o.newtab_url = "about:blank";
+glide.o.switch_mode_on_focus = false;
+glide.o.keymaps_use_physical_layout = "for_macos_option_modifier";
+
+glide.prefs.set("browser.startup.page", 0);
+glide.prefs.set("intl.accept_languages", "ja, en-US, en");
+glide.prefs.set("browser.tabs.insertAfterCurrent", true);
+glide.prefs.set("browser.tabs.closeWindowWithLastTab", false);
+glide.prefs.set("general.smoothScroll", true);
+glide.prefs.set("sidebar.revamp", true);
+glide.prefs.set("sidebar.verticalTabs", true);
+// The tab list stays hidden until <leader>f below shows it.
+glide.prefs.set("sidebar.visibility", "hide-sidebar");
+
 // AquaSKK reads Control keys in text fields, as it does in Neovim's insert mode.
 glide.keymaps.del("insert", "<C-d>");
 glide.keymaps.del("insert", "<C-u>");

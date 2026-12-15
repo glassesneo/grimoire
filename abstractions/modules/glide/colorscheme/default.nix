@@ -12,7 +12,7 @@ in {
   options.enable = delib.boolOption true;
 
   myconfig.ifEnabled.glide = {
-    settings.yank_highlight = palette.ansi.yellow;
+    yankHighlight = palette.ansi.yellow;
     # Glide redefines these for the dark appearance, which a plain declaration would lose to.
     styles = ''
       :root {
