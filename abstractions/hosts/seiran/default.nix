@@ -73,6 +73,10 @@ delib.host {
     };
     mcp.web.enable = true;
     pi.mcpServers = ["web"];
+    macos-slim = {
+      spotlight = true;
+      softwareUpdate = true;
+    };
   };
 
   hjem.ifEnabled = {config, ...}: {
