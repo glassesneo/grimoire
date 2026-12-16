@@ -10,7 +10,7 @@ delib.module ({
   ...
 }: {
   name = "phi";
-  tests.fixture = ["exclusive" "host" "skills"];
+  tests.fixture = ["defaults" "exclusive" "host" "skills"];
   meta.description = "Provide and publish the Phi browser and the CLI and agent skill that drive it.";
 
   options = {pkgs, ...}:
@@ -21,6 +21,7 @@ delib.module ({
         inherit (inputs) phibrowser-cli;
         inherit (inputs._meta.phibrowser-cli) version;
       });
+      ai.enable = boolOption true "Whether Phi Browser's built-in AI features and Phi Sentinel background helper are enabled; external CDP automation works either way.";
     };
 
   hjem.ifEnabled = {pkgs, ...}: let
@@ -51,6 +52,13 @@ delib.module ({
     };
 
     skills.phi-browser = skill;
+
+    platform.darwin.defaults = lib.mkIf (!cfg.ai.enable) {
+      "com.phibrowser.Mac".settings = {
+        launchSentinelOnLogin = false;
+        phiAIEnabled = false;
+      };
+    };
   };
 
   bundles.always = {pkgs, ...}: {
