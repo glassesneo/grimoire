@@ -15,6 +15,24 @@ delib.host {
     ssh.remote.enable = true;
     slack.enable = false;
     notion.enable = false;
+    spaces = {
+      hideDesktop = true;
+      hideWidgets = true;
+    };
+    macos-slim = {
+      pruneAppleServices = true;
+      spotlight = true;
+      siri = true;
+      softwareUpdate = true;
+      visualEffects = true;
+      bluetoothPowerOff = true;
+      wallpaperAgent = true;
+      widgets = true;
+      mediaAnalysis = true;
+      icloudAndContinuity = true;
+      unusedHardware = true;
+      telemetryAndBackups = true;
+    };
     mcp.web.enable = true;
     pi.mcpServers = ["web"];
     edith = {
