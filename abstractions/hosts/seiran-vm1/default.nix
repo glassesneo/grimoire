@@ -10,7 +10,29 @@ delib.host {
 
   myconfig.ifEnabled = {
     zoom.enable = false;
-    phi.enable = true;
+    spaces = {
+      hideDesktop = true;
+      hideWidgets = true;
+    };
+    macos-slim = {
+      pruneAppleServices = true;
+      spotlight = true;
+      siri = true;
+      softwareUpdate = true;
+      visualEffects = true;
+      bluetoothPowerOff = true;
+      wallpaperAgent = true;
+      wifi = true;
+      widgets = true;
+      mediaAnalysis = true;
+      icloudAndContinuity = true;
+      unusedHardware = true;
+      telemetryAndBackups = true;
+    };
+    phi = {
+      enable = true;
+      ai.enable = false;
+    };
     ssh.remote.enable = true;
     # The VM's disk keeps about 35 GiB free, below the default min-free, which
     # made every copy into the store run a collection.
