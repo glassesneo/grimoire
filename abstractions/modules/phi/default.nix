@@ -21,7 +21,6 @@ delib.module ({
         inherit (inputs) phibrowser-cli;
         inherit (inputs._meta.phibrowser-cli) version;
       });
-      ai.enable = boolOption true "Whether Phi Browser's built-in AI features and Phi Sentinel background helper are enabled; external CDP automation works either way.";
     };
 
   hjem.ifEnabled = {pkgs, ...}: let
@@ -53,11 +52,11 @@ delib.module ({
 
     skills.phi-browser = skill;
 
-    platform.darwin.defaults = lib.mkIf (!cfg.ai.enable) {
-      "com.phibrowser.Mac".settings = {
-        launchSentinelOnLogin = false;
-        phiAIEnabled = false;
-      };
+    # Keep Phi's built-in AI features and Phi Sentinel (PostgreSQL, CoreML,
+    # Node sidecars) off; external agent CDP automation runs inside Phi itself.
+    platform.darwin.defaults."com.phibrowser.Mac".settings = {
+      launchSentinelOnLogin = false;
+      phiAIEnabled = false;
     };
   };
 
