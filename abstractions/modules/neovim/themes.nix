@@ -20,6 +20,9 @@ mylib.schemeThemes {
             BlinkCmpDoc = { bg = "base" },
             BlinkCmpDocBorder = { bg = "base" },
             BlinkCmpDocSeparator = { bg = "base" },
+            TabLineFill = { bg = "base" },
+            TabLine = { fg = "subtle", bg = "base" },
+            TabLineSel = { fg = "text", bg = "overlay", bold = true },
           },
         })
         vim.cmd.colorscheme("rose-pine")

@@ -9,9 +9,12 @@ mylib.rice {
     };
     neovim = {
       border = "rounded";
-      bars.modeEnds = {
-        left = "█";
-        right = "█";
+      bars = {
+        modeEnds = {
+          left = "█";
+          right = "█";
+        };
+        bufferAccent = "▎";
       };
     };
     secrets.names = [

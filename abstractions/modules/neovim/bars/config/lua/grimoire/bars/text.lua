@@ -28,4 +28,69 @@ function M.middle(value, width)
   return first .. "…" .. last
 end
 
+local function split_segments(path)
+  local normalized = path:gsub("\\", "/")
+  local segments = {}
+  for part in normalized:gmatch("[^/]+") do
+    segments[#segments + 1] = part
+  end
+  return segments
+end
+
+function M.unique_names(paths)
+  local names = {}
+  local candidates = {}
+
+  for id, path in pairs(paths) do
+    if path == "" then
+      names[id] = "[No Name]"
+    elseif path:match("^%a[%w+.-]*://") then
+      local tail = vim.fn.fnamemodify(path, ":t")
+      names[id] = tail ~= "" and tail or path
+    else
+      local segments = split_segments(path)
+      if #segments == 0 then
+        names[id] = path
+      else
+        candidates[id] = { segments = segments, depth = 1 }
+        names[id] = segments[#segments]
+      end
+    end
+  end
+
+  while true do
+    local groups = {}
+    for id, _ in pairs(candidates) do
+      local label = names[id]
+      local group = groups[label]
+      if not group then
+        group = {}
+        groups[label] = group
+      end
+      group[#group + 1] = id
+    end
+
+    local expanded = false
+    for _, ids in pairs(groups) do
+      if #ids > 1 then
+        for _, id in ipairs(ids) do
+          local entry = candidates[id]
+          if entry.depth < #entry.segments then
+            entry.depth = entry.depth + 1
+            local start = #entry.segments - entry.depth + 1
+            names[id] = table.concat(entry.segments, "/", start, #entry.segments)
+            expanded = true
+          end
+        end
+      end
+    end
+
+    if not expanded then
+      break
+    end
+  end
+
+  return names
+end
+
 return M

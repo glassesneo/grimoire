@@ -1,11 +1,12 @@
 local M = {}
 
 function M.setup(opts)
+  require("mini.icons").setup()
   local heirline = require("heirline")
   local layout = require("grimoire.bars.layout")
   heirline.setup({
     statusline = layout.statusline(opts.modeEnds),
-    tabline = layout.tabline(),
+    tabline = layout.tabline(opts.bufferAccent),
   })
   vim.o.laststatus = 3
   vim.o.showtabline = 2
@@ -22,8 +23,10 @@ function M.setup(opts)
     "LspAttach",
     "LspDetach",
     "BufEnter",
+    "BufDelete",
     "BufFilePost",
     "BufWritePost",
+    "FileType",
   },
     {
       group = group,

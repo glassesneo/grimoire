@@ -33,6 +33,7 @@ end
 local project_cache = {}
 local readable_cache = {}
 local hl_cache = {}
+local group_hl_cache = {}
 
 local cache_group = vim.api.nvim_create_augroup("grimoire.bars.cache", { clear = true })
 vim.api.nvim_create_autocmd("BufWipeout", {
@@ -58,8 +59,33 @@ vim.api.nvim_create_autocmd("ColorScheme", {
   group = cache_group,
   callback = function ()
     hl_cache = {}
+    group_hl_cache = {}
   end,
 })
+
+function M.hl_get(group)
+  local cached = group_hl_cache[group]
+  if cached then
+    return cached
+  end
+  local result = vim.api.nvim_get_hl(0, { name = group, link = false })
+  group_hl_cache[group] = result
+  return result
+end
+
+local function is_new_file(buf)
+  local name = vim.api.nvim_buf_get_name(buf)
+  if name == "" or vim.bo[buf].buftype ~= "" or name:match("^%a[%w+.-]*://") then
+    return false
+  end
+  local cached = readable_cache[buf]
+  if cached and cached.name == name then
+    return not cached.value
+  end
+  local readable = vim.uv.fs_stat(name) ~= nil
+  readable_cache[buf] = { name = name, value = readable }
+  return not readable
+end
 
 function M.project()
   return text(function (buf)
@@ -96,22 +122,80 @@ function M.flags()
     if vim.bo[buf].readonly or not vim.bo[buf].modifiable then
       flags[#flags + 1] = "[RO]"
     end
-    local name = vim.api.nvim_buf_get_name(buf)
-    if name ~= "" and vim.bo[buf].buftype == "" and not name:match("^%a[%w+.-]*://") then
-      local cached = readable_cache[buf]
-      local readable
-      if cached and cached.name == name then
-        readable = cached.value
-      else
-        readable = vim.uv.fs_stat(name) ~= nil
-        readable_cache[buf] = { name = name, value = readable }
-      end
-      if not readable then
-        flags[#flags + 1] = "[New]"
-      end
+    if is_new_file(buf) then
+      flags[#flags + 1] = "[New]"
     end
     return table.concat(flags, " ")
   end)
+end
+
+function M.file_icon()
+  return {
+    init = function (self)
+      local buf = buffer(self)
+      local mini_icons = require("mini.icons")
+      local name = vim.api.nvim_buf_get_name(buf)
+      local ft = vim.bo[buf].filetype
+      local icon, hl, is_default
+      if name ~= "" then
+        icon, hl, is_default = mini_icons.get("file", name)
+        if is_default and ft ~= "" then
+          icon, hl = mini_icons.get("filetype", ft)
+        end
+      elseif ft ~= "" then
+        icon, hl = mini_icons.get("filetype", ft)
+      else
+        icon, hl = mini_icons.get("default", "file")
+      end
+      self.icon = (icon or ""):gsub("%%", "%%%%")
+      self.icon_hl = hl
+    end,
+    provider = function (self)
+      return self.icon ~= "" and (self.icon .. " ") or ""
+    end,
+    hl = function (self)
+      local group
+      if self.is_active then
+        group = self.icon_hl
+      elseif self.is_visible then
+        group = "TabLine"
+      else
+        group = "NonText"
+      end
+      local fg = group and M.hl_get(group).fg or nil
+      return { fg = fg, bold = false }
+    end,
+  }
+end
+
+function M.buffer_flags()
+  return {
+    {
+      provider = function (self)
+        return vim.bo[buffer(self)].modified and " ●" or ""
+      end,
+      hl = function ()
+        return { fg = M.hl_get("DiagnosticWarn").fg or "NONE", bold = false }
+      end,
+    },
+    {
+      provider = function (self)
+        local buf = buffer(self)
+        return (vim.bo[buf].readonly or not vim.bo[buf].modifiable) and " 󰌾" or ""
+      end,
+      hl = function ()
+        return { fg = M.hl_get("DiagnosticError").fg or "NONE", bold = false }
+      end,
+    },
+    {
+      provider = function (self)
+        return is_new_file(buffer(self)) and " +" or ""
+      end,
+      hl = function ()
+        return { fg = M.hl_get("DiagnosticInfo").fg or "NONE", bold = false }
+      end,
+    },
+  }
 end
 
 local mode_groups = {
