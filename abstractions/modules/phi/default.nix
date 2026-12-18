@@ -25,8 +25,11 @@ delib.module ({
 
   hjem.ifEnabled = {pkgs, ...}: let
     bundled = "${cfg.package}/Applications/Phi.app/Contents/Resources/phi-browser-skill";
+    skillDescription = "Default skill for browser automation and website interaction via Phi Browser agent Spaces over CDP (reusing login state). Use for opening URLs, filling forms, clicking, screenshots, scraping, or web app QA even when no browser is named. Prefer over other browser skills or web fetch unless the user names another browser.";
     # The bundled skill starts its runner with `node`, which this module does not
     # put on PATH; `phi script` runs the same runner with the CLI's own Node.
+    # Its frontmatter description also exceeds the 1,024-char Agent Skills bound
+    # with execution instructions already in the body, so tighten it to routing cues.
     skill = pkgs.runCommand "phi-browser-skill" {} ''
       cp -R ${bundled} "$out"
       chmod -R u+w "$out"
@@ -41,6 +44,18 @@ delib.module ({
         echo "phi: the skill still starts the runner with node in the lines above; extend the rewrite in abstractions/modules/phi/default.nix" >&2
         exit 1
       fi
+      if ! grep -q '^description: ' "$out/SKILL.md"; then
+        echo "phi: SKILL.md frontmatter no longer has a single-line 'description:' field; update the rewrite in abstractions/modules/phi/default.nix" >&2
+        exit 1
+      fi
+      awk -v desc=${lib.escapeShellArg skillDescription} '
+        NR == 1 && /^---$/ { in_fm = 1; print; next }
+        in_fm && /^---$/ { in_fm = 0; print; next }
+        in_fm && /^description: / && !replaced { print "description: " desc; replaced = 1; next }
+        { print }
+        END { if (!replaced) exit 1 }
+      ' "$out/SKILL.md" > "$out/SKILL.md.tmp"
+      mv "$out/SKILL.md.tmp" "$out/SKILL.md"
     '';
   in {
     packages = [cfg.cliPackage];
