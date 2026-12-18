@@ -60,6 +60,7 @@ delib.module ({
         model = "claude-opus-5-5";
         effortLevel = "high";
         autoMemoryEnabled = false;
+        includeGitInstructions = false;
         attribution = {
           commit = "";
           pr = "";
@@ -68,6 +69,38 @@ delib.module ({
         disableClaudeAiConnectors = true;
         syncClaudeAiSkills = false;
         syncClaudeAiPlugins = false;
+        disableWorkflows = true;
+        enableArtifact = false;
+        disableAgentView = true;
+        disableRemoteControl = true;
+        skillOverrides = {
+          simplify = "user-invocable-only";
+          debug = "user-invocable-only";
+          rex = "user-invocable-only";
+          batch = "off";
+          claude-api = "off";
+          claude-approvals = "off";
+          code-review = "off";
+          dataviz = "off";
+          doctor = "off";
+          eval-builder = "off";
+          fewer-permission-prompts = "off";
+          run = "off";
+          run-skill-generator = "off";
+          update-config = "off";
+          verify = "off";
+        };
+        enabledPlugins = {
+          "cc-plugin-buddy@builtin" = false;
+          "cc-plugin-diff@builtin" = false;
+          "cc-plugin-easel@builtin" = false;
+          "cc-plugin-example-prompts@builtin" = false;
+          "cc-plugin-keep-awake@builtin" = false;
+          "cc-plugin-plugin-authoring@builtin" = false;
+          "cc-plugin-promos@builtin" = false;
+          "cc-plugin-telemetry@builtin" = false;
+          "cc-plugin-tips@builtin" = false;
+        };
         permissions.defaultMode =
           if cfg.unattended
           then "bypassPermissions"
@@ -95,9 +128,17 @@ delib.module ({
           }
         ];
         env = {
-          DISABLE_AUTOUPDATER = "1";
-          ENABLE_TOOL_SEARCH = "true";
+          DISABLE_UPDATES = "1";
+          DISABLE_INSTALLATION_CHECKS = "1";
           CLAUDE_CODE_EXPERIMENTAL_CODE_MODE = "1";
+          CLAUDE_CODE_DISABLE_CRON = "1";
+          CLAUDE_CODE_DISABLE_SHIP = "1";
+          CLAUDE_CODE_ENABLE_CFC = "0";
+          CLAUDE_CODE_DISABLE_EXPLORE_PLAN_AGENTS = "1";
+          CLAUDE_CODE_DISABLE_AGENT_PROGRESS_SUMMARIES = "1";
+          CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY = "1";
+          CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL = "1";
+          CLAUDE_CODE_SUBAGENT_EFFORT = "medium";
         };
       }
       // lib.optionalAttrs cfg.unattended {
