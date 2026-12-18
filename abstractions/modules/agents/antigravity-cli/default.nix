@@ -20,6 +20,10 @@ delib.module ({
     settings =
       {
         altScreenMode = "always";
+        usageIndicators = ["context" "quota" "reset"];
+        showTips = false;
+        showFeedbackSurvey = false;
+        runningLightSpeed = "off";
       }
       // lib.optionalAttrs cfg.unattended {
         agentMode = "accept-edits";
@@ -42,6 +46,7 @@ delib.module ({
         --arg c "$git_root" \
         '. + {trustedWorkspaces: ([$a, $b, $c] | map(select(. != "")) | unique)}' \
         ${settingsFile})
+      export AGY_CLI_DISABLE_AUTO_UPDATE=1
       exec ${lib.getExe myconfig.agents.packages.antigravity-cli} --settings="$settings" "$@"
     '';
   in {
@@ -58,6 +63,11 @@ delib.module ({
         "navigation.up" = ["up" "ctrl+p"];
         "navigation.down" = ["down" "ctrl+n"];
       };
+    };
+
+    files.".gemini/config/agents/lean.md" = {
+      exclusive = true;
+      source = ./lean.md;
     };
   };
 })
